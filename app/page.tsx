@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import DwellPieProgress from "@/components/dwell-pie-progress"
 
@@ -33,13 +33,11 @@ const calibrationSteps = [
 
 export default function CalibrationPage() {
   const [currentStep, setCurrentStep] = useState(0)
-  const [showKeyboard, setShowKeyboard] = useState(false)
   const [typedText, setTypedText] = useState("")
 
   const goToPrevious = () => {
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1)
-      setShowKeyboard(false)
       setTypedText("")
     }
   }
@@ -47,7 +45,6 @@ export default function CalibrationPage() {
   const goToNext = () => {
     if (currentStep < calibrationSteps.length - 1) {
       setCurrentStep(currentStep + 1)
-      setShowKeyboard(false)
       setTypedText("")
     }
   }
@@ -57,11 +54,11 @@ export default function CalibrationPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#1a1a2e]">
-      {/* Spline Embed - Always visible, repositioned when keyboard active */}
+      {/* Spline Embed - Repositioned on workspace page */}
       <div 
         className={`absolute transition-all duration-500 ease-in-out ${
-          showKeyboard && isWorkspacePage 
-            ? "top-4 left-4 w-[45%] h-[55%] rounded-2xl overflow-hidden shadow-2xl z-10" 
+          isWorkspacePage 
+            ? "top-4 left-4 w-[45%] h-[60%] rounded-2xl overflow-hidden shadow-2xl z-10" 
             : "inset-0"
         }`}
       >
@@ -78,7 +75,7 @@ export default function CalibrationPage() {
 
       {/* Header - Top Left */}
       <header className={`absolute z-20 transition-all duration-500 ${
-        showKeyboard && isWorkspacePage 
+        isWorkspacePage 
           ? "top-4 left-[calc(45%+2rem)]" 
           : "top-8 left-8"
       }`}>
@@ -90,40 +87,9 @@ export default function CalibrationPage() {
         </p>
       </header>
 
-      {/* Typed Text Display - Shows above Spline when keyboard is active */}
-      {showKeyboard && isWorkspacePage && (
-        <div className="absolute top-[calc(55%+1.5rem)] left-4 w-[45%] z-20">
-          <div className="bg-black/60 backdrop-blur-md rounded-xl p-4 border border-white/10">
-            <p className="text-xs text-white/50 mb-2 font-medium">입력된 텍스트</p>
-            <p className="text-white text-lg font-medium whitespace-pre-wrap break-all leading-relaxed min-h-[60px]">
-              {typedText || <span className="text-white/30">가상 키보드로 입력하세요...</span>}
-              <span className="inline-block w-[2px] h-[20px] bg-[#0565FF] animate-pulse ml-1 align-text-bottom" />
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Click to Type Button - Only on Workspace Page when keyboard is not shown */}
-      {isWorkspacePage && !showKeyboard && (
-        <div className="absolute bottom-32 left-1/2 -translate-x-1/2 z-20">
-          <DwellPieProgress
-            size={160}
-            duration={1200}
-            onDwellComplete={() => setShowKeyboard(true)}
-          >
-            <button
-              className="px-8 py-4 bg-[#0565FF] hover:bg-[#0450cc] text-white text-lg font-semibold rounded-2xl shadow-lg transition-all hover:scale-105"
-            >
-              Click to Type
-            </button>
-          </DwellPieProgress>
-        </div>
-      )}
-
-      {/* English Virtual Keyboard - Right side when active */}
-      {showKeyboard && isWorkspacePage && (
+      {/* English Virtual Keyboard - Right side, always visible on workspace page */}
+      {isWorkspacePage && (
         <WorkspaceKeyboard 
-          onClose={() => setShowKeyboard(false)}
           typedText={typedText}
           setTypedText={setTypedText}
         />
@@ -143,7 +109,6 @@ export default function CalibrationPage() {
                 <button
                   onClick={() => {
                     setCurrentStep(index)
-                    setShowKeyboard(false)
                     setTypedText("")
                   }}
                   className={`w-3 h-3 rounded-full transition-all duration-300 ${
@@ -225,36 +190,66 @@ const LETTER_COLORS = ["#3b82f6", "#ef4444", "#eab308", "#22c55e"]
 const PUNCTUATION_ROW = [":", "@", "#", "*", "&", "~", "%", "-", "+", "=", "\\", "/", ".", ",", "?", "!"]
 
 function WorkspaceKeyboard({ 
-  onClose, 
   typedText,
   setTypedText
 }: { 
-  onClose: () => void
   typedText: string
   setTypedText: (text: string) => void 
 }) {
   const [hoveredGroup, setHoveredGroup] = useState<number | null>(null)
   const [expandedGroup, setExpandedGroup] = useState<number | null>(null)
 
+  // Send keyboard input to Spline iframe
+  useEffect(() => {
+    const iframe = document.querySelector('iframe[title="워크 스페이스"]') as HTMLIFrameElement
+    if (iframe && iframe.contentWindow) {
+      // Try to communicate with Spline via postMessage
+      try {
+        iframe.contentWindow.postMessage({
+          type: 'keyboardInput',
+          text: typedText
+        }, '*')
+      } catch (e) {
+        // Cross-origin restrictions may prevent this
+      }
+    }
+  }, [typedText])
+
   const handleChar = useCallback((c: string) => {
     setTypedText(typedText + c)
     setExpandedGroup(null)
+    // Simulate keyboard event for Spline
+    simulateKeyPress(c)
   }, [typedText, setTypedText])
 
   const handleSpace = useCallback(() => {
     setTypedText(typedText + " ")
     setExpandedGroup(null)
+    simulateKeyPress(" ")
   }, [typedText, setTypedText])
 
   const handleBackspace = useCallback(() => {
     setTypedText(typedText.slice(0, -1))
     setExpandedGroup(null)
+    simulateKeyPress("Backspace")
   }, [typedText, setTypedText])
 
   const handleEnter = useCallback(() => {
     setTypedText(typedText + "\n")
     setExpandedGroup(null)
+    simulateKeyPress("Enter")
   }, [typedText, setTypedText])
+
+  const simulateKeyPress = (key: string) => {
+    // Create and dispatch keyboard events to try to interact with Spline
+    const keyboardEvent = new KeyboardEvent('keydown', {
+      key: key,
+      code: key === " " ? "Space" : key === "Backspace" ? "Backspace" : key === "Enter" ? "Enter" : `Key${key.toUpperCase()}`,
+      bubbles: true,
+      cancelable: true
+    })
+    document.dispatchEvent(keyboardEvent)
+  }
 
   const handleGroupHover = useCallback((groupIndex: number) => {
     setHoveredGroup(groupIndex)
@@ -272,19 +267,8 @@ function WorkspaceKeyboard({
       <div 
         className="relative bg-[#f0f2f5] rounded-2xl shadow-2xl p-5 flex flex-col items-center gap-4 w-full max-w-[520px]"
       >
-        {/* Close / Exit button */}
-        <button
-          onClick={onClose}
-          className="absolute top-3 left-3 text-[13px] font-medium text-[#0566FF] hover:text-[#0450cc] flex items-center gap-1 cursor-pointer"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-            <path d="M15 18l-6-6 6-6" />
-          </svg>
-          나가기
-        </button>
-
-        {/* Text display area */}
-        <div className="flex gap-2 w-full max-w-[440px] mt-8">
+        {/* Text display area - shows what will be typed in Spline */}
+        <div className="flex gap-2 w-full max-w-[440px]">
           <div className="flex-1 bg-[#ffffff] rounded-lg border border-[#d1d5db] p-3 min-h-[80px] max-h-[100px] overflow-auto shadow-inner">
             <p className="text-[16px] text-[#1a1a1a] font-medium whitespace-pre-wrap break-all leading-relaxed">
               {typedText || <span className="text-[#9ca3af]">Type here...</span>}
