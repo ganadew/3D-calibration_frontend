@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import DwellPieProgress from "@/components/dwell-pie-progress"
+import KoreanKeyboard from "@/components/korean-keyboard"
 
 const calibrationSteps = [
   {
@@ -25,37 +26,40 @@ const calibrationSteps = [
   },
   {
     id: 4,
-    title: "워크 스페이스",
-    description: "작업 공간을 탐색해보세요.",
-    splineUrl: "https://my.spline.design/interactiveworkspace-vvXWSiQpPYCKCRL1fItG8YsA/",
+    title: "가상 키보드 연습",
+    description: "가상 키보드를 연습하세요.",
+    splineUrl: "",
   },
 ]
 
 export default function CalibrationPage() {
   const [currentStep, setCurrentStep] = useState(0)
-  const [typedText, setTypedText] = useState("")
+  const [koreanText, setKoreanText] = useState("")
+  const [englishText, setEnglishText] = useState("")
 
   const goToPrevious = () => {
     if (currentStep > 0) {
       setCurrentStep(currentStep - 1)
-      setTypedText("")
+      setKoreanText("")
+      setEnglishText("")
     }
   }
 
   const goToNext = () => {
     if (currentStep < calibrationSteps.length - 1) {
       setCurrentStep(currentStep + 1)
-      setTypedText("")
+      setKoreanText("")
+      setEnglishText("")
     }
   }
 
   const currentCalibration = calibrationSteps[currentStep]
-  const isWorkspacePage = currentStep === 3
+  const isKeyboardPage = currentStep === 3
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#1a1a2e]">
-      {/* Spline Embed - Only show on non-workspace pages */}
-      {!isWorkspacePage && (
+      {/* Spline Embed - Only show on non-keyboard pages */}
+      {!isKeyboardPage && (
         <div className="absolute inset-0">
           <iframe
             src={currentCalibration.splineUrl}
@@ -70,11 +74,7 @@ export default function CalibrationPage() {
       )}
 
       {/* Header - Top Left */}
-      <header className={`absolute z-20 transition-all duration-500 ${
-        isWorkspacePage 
-          ? "top-8 left-8" 
-          : "top-8 left-8"
-      }`}>
+      <header className="absolute top-8 left-8 z-20">
         <h1 className="text-3xl font-bold text-white drop-shadow-lg">
           {currentCalibration.title}
         </h1>
@@ -83,13 +83,28 @@ export default function CalibrationPage() {
         </p>
       </header>
 
-      {/* English Virtual Keyboard - Center, always visible on workspace page */}
-      {isWorkspacePage && (
-        <div className="absolute inset-0 flex items-center justify-center z-10">
-          <WorkspaceKeyboard 
-            typedText={typedText}
-            setTypedText={setTypedText}
-          />
+      {/* Dual Keyboards - Korean (left) and English (right) */}
+      {isKeyboardPage && (
+        <div className="absolute inset-0 flex items-center justify-center z-10 pt-20 pb-24 px-8">
+          <div className="flex gap-6 items-start">
+            {/* Korean Keyboard */}
+            <div className="flex flex-col items-center">
+              <span className="text-white text-sm font-medium mb-2">한글 키보드</span>
+              <KoreanKeyboard 
+                typedText={koreanText}
+                setTypedText={setKoreanText}
+              />
+            </div>
+            
+            {/* English Keyboard */}
+            <div className="flex flex-col items-center">
+              <span className="text-white text-sm font-medium mb-2">영어 키보드</span>
+              <EnglishKeyboard 
+                typedText={englishText}
+                setTypedText={setEnglishText}
+              />
+            </div>
+          </div>
         </div>
       )}
 
@@ -107,7 +122,8 @@ export default function CalibrationPage() {
                 <button
                   onClick={() => {
                     setCurrentStep(index)
-                    setTypedText("")
+                    setKoreanText("")
+                    setEnglishText("")
                   }}
                   className={`w-3 h-3 rounded-full transition-all duration-300 ${
                     index <= currentStep
@@ -163,7 +179,7 @@ export default function CalibrationPage() {
   )
 }
 
-// Workspace Keyboard Component
+// English Keyboard Component
 const LETTER_GROUPS = [
   ["q", "r", "s", "t"],
   ["a", "b", "c", "d"],
@@ -175,19 +191,19 @@ const LETTER_GROUPS = [
 ]
 
 const GROUP_POSITIONS = [
-  { x: 0, y: -100 },
-  { x: -85, y: -50 },
-  { x: 85, y: -50 },
-  { x: -100, y: 30 },
-  { x: 100, y: 30 },
-  { x: -50, y: 100 },
-  { x: 50, y: 100 },
+  { x: 0, y: -85 },
+  { x: -75, y: -42 },
+  { x: 75, y: -42 },
+  { x: -85, y: 25 },
+  { x: 85, y: 25 },
+  { x: -42, y: 85 },
+  { x: 42, y: 85 },
 ]
 
 const LETTER_COLORS = ["#3b82f6", "#ef4444", "#eab308", "#22c55e"]
 const PUNCTUATION_ROW = [":", "@", "#", "*", "&", "~", "%", "-", "+", "=", "\\", "/", ".", ",", "?", "!"]
 
-function WorkspaceKeyboard({ 
+function EnglishKeyboard({ 
   typedText,
   setTypedText
 }: { 
@@ -229,139 +245,135 @@ function WorkspaceKeyboard({
   }, [])
 
   return (
-    <div className="flex items-center justify-center">
-      <div 
-        className="relative bg-[#f0f2f5] rounded-2xl shadow-2xl p-5 flex flex-col items-center gap-4 w-full max-w-[520px]"
-      >
-        {/* Text display area - shows what will be typed in Spline */}
-        <div className="flex gap-2 w-full max-w-[440px]">
-          <div className="flex-1 bg-[#ffffff] rounded-lg border border-[#d1d5db] p-3 min-h-[80px] max-h-[100px] overflow-auto shadow-inner">
-            <p className="text-[16px] text-[#1a1a1a] font-medium whitespace-pre-wrap break-all leading-relaxed">
-              {typedText || <span className="text-[#9ca3af]">Type here...</span>}
-              <span className="inline-block w-[2px] h-[18px] bg-[#0566FF] animate-pulse ml-[1px] align-text-bottom" />
-            </p>
-          </div>
-          {/* Del + Enter */}
-          <div className="flex flex-col gap-1">
-            <DwellPieProgress size={44} duration={1000} onDwellComplete={handleBackspace}>
-              <button className="w-[50px] h-[44px] rounded-lg bg-[#ef4444] text-[#ffffff] text-[13px] font-bold flex items-center justify-center shadow-sm hover:bg-[#dc2626]">
-                Del
-              </button>
-            </DwellPieProgress>
-            <DwellPieProgress size={44} duration={1000} onDwellComplete={handleEnter}>
-              <button className="w-[50px] h-[44px] rounded-lg bg-[#0566FF] text-[#ffffff] text-[13px] font-bold flex items-center justify-center shadow-sm hover:bg-[#0450cc]">
-                Enter
-              </button>
-            </DwellPieProgress>
-          </div>
+    <div className="relative bg-[#f0f2f5] rounded-2xl shadow-2xl p-5 flex flex-col items-center gap-3" style={{ minWidth: 440 }}>
+      {/* Text display area */}
+      <div className="flex gap-2 w-full max-w-[400px]">
+        <div className="flex-1 bg-[#ffffff] rounded-lg border border-[#d1d5db] p-2 min-h-[70px] max-h-[90px] overflow-auto shadow-inner">
+          <p className="text-[14px] text-[#1a1a1a] font-medium whitespace-pre-wrap break-all leading-relaxed">
+            {typedText || <span className="text-[#9ca3af]">Type here...</span>}
+            <span className="inline-block w-[2px] h-[16px] bg-[#0566FF] animate-pulse ml-[1px] align-text-bottom" />
+          </p>
         </div>
+        {/* Del + Enter */}
+        <div className="flex flex-col gap-1">
+          <DwellPieProgress size={34} duration={1000} onDwellComplete={handleBackspace}>
+            <button className="w-[42px] h-[34px] rounded-lg bg-[#ef4444] text-[#ffffff] text-[11px] font-bold flex items-center justify-center shadow-sm hover:bg-[#dc2626]">
+              Del
+            </button>
+          </DwellPieProgress>
+          <DwellPieProgress size={34} duration={1000} onDwellComplete={handleEnter}>
+            <button className="w-[42px] h-[34px] rounded-lg bg-[#0566FF] text-[#ffffff] text-[11px] font-bold flex items-center justify-center shadow-sm hover:bg-[#0450cc]">
+              Enter
+            </button>
+          </DwellPieProgress>
+        </div>
+      </div>
 
-        {/* Circular letter groups */}
-        <div className="relative bg-[#e8f0ff] rounded-xl" style={{ width: 300, height: 280 }}>
-          {LETTER_GROUPS.map((group, gi) => {
-            const pos = GROUP_POSITIONS[gi]
-            const isHovered = hoveredGroup === gi
-            const isExpanded = expandedGroup === gi
+      {/* Circular letter groups */}
+      <div className="relative bg-[#e8f0ff] rounded-xl" style={{ width: 260, height: 240 }}>
+        {LETTER_GROUPS.map((group, gi) => {
+          const pos = GROUP_POSITIONS[gi]
+          const isHovered = hoveredGroup === gi
+          const isExpanded = expandedGroup === gi
 
-            return (
-              <div
-                key={gi}
-                className="absolute"
-                style={{
-                  left: `calc(50% + ${pos.x}px)`,
-                  top: `calc(50% + ${pos.y}px)`,
-                  transform: "translate(-50%, -50%)",
-                }}
-              >
-                {!isExpanded ? (
-                  <div
-                    onMouseEnter={() => handleGroupHover(gi)}
-                    onMouseLeave={handleGroupLeave}
-                    className={`relative w-[60px] h-[60px] rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer
-                      ${isHovered 
-                        ? "bg-[#0566FF] shadow-lg shadow-[#0566FF]/40 scale-125 ring-2 ring-[#0566FF]" 
-                        : "bg-[#ffffff] shadow-sm hover:bg-[#f0f4ff]"
-                      }`}
-                  >
-                    <div className="grid grid-cols-2 gap-0.5">
-                      {group.map((letter, li) => (
-                        <span
-                          key={li}
-                          className={`text-[13px] font-semibold w-[18px] h-[18px] flex items-center justify-center rounded transition-colors
-                            ${isHovered ? "text-[#ffffff]" : "text-[#1a1a1a]"}`}
-                        >
-                          {letter}
-                        </span>
-                      ))}
-                    </div>
+          return (
+            <div
+              key={gi}
+              className="absolute"
+              style={{
+                left: `calc(50% + ${pos.x}px)`,
+                top: `calc(50% + ${pos.y}px)`,
+                transform: "translate(-50%, -50%)",
+              }}
+            >
+              {!isExpanded ? (
+                <div
+                  onMouseEnter={() => handleGroupHover(gi)}
+                  onMouseLeave={handleGroupLeave}
+                  className={`relative w-[52px] h-[52px] rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer
+                    ${isHovered 
+                      ? "bg-[#0566FF] shadow-lg shadow-[#0566FF]/40 scale-125 ring-2 ring-[#0566FF]" 
+                      : "bg-[#ffffff] shadow-sm hover:bg-[#f0f4ff]"
+                    }`}
+                >
+                  <div className="grid grid-cols-2 gap-0.5">
+                    {group.map((letter, li) => (
+                      <span
+                        key={li}
+                        className={`text-[11px] font-semibold w-[16px] h-[16px] flex items-center justify-center rounded transition-colors
+                          ${isHovered ? "text-[#ffffff]" : "text-[#1a1a1a]"}`}
+                      >
+                        {letter}
+                      </span>
+                    ))}
                   </div>
-                ) : (
-                  <div className="relative w-[100px] h-[100px]">
-                    {group.map((letter, li) => {
-                      const letterPositions = [
-                        { x: 0, y: -30 },
-                        { x: -30, y: 0 },
-                        { x: 30, y: 0 },
-                        { x: 0, y: 30 },
-                      ]
-                      const lpos = letterPositions[li] || { x: 0, y: 0 }
-                      const color = LETTER_COLORS[li % LETTER_COLORS.length]
+                </div>
+              ) : (
+                <div className="relative w-[90px] h-[90px]">
+                  {group.map((letter, li) => {
+                    const letterPositions = [
+                      { x: 0, y: -26 },
+                      { x: -26, y: 0 },
+                      { x: 26, y: 0 },
+                      { x: 0, y: 26 },
+                    ]
+                    const lpos = letterPositions[li] || { x: 0, y: 0 }
+                    const color = LETTER_COLORS[li % LETTER_COLORS.length]
 
-                      return (
-                        <div
-                          key={li}
-                          className="absolute"
-                          style={{
-                            left: `calc(50% + ${lpos.x}px)`,
-                            top: `calc(50% + ${lpos.y}px)`,
-                            transform: "translate(-50%, -50%)",
-                          }}
+                    return (
+                      <div
+                        key={li}
+                        className="absolute"
+                        style={{
+                          left: `calc(50% + ${lpos.x}px)`,
+                          top: `calc(50% + ${lpos.y}px)`,
+                          transform: "translate(-50%, -50%)",
+                        }}
+                      >
+                        <DwellPieProgress
+                          size={32}
+                          duration={1000}
+                          onDwellComplete={() => handleChar(letter)}
                         >
-                          <DwellPieProgress
-                            size={38}
-                            duration={1000}
-                            onDwellComplete={() => handleChar(letter)}
+                          <button
+                            className="w-[30px] h-[30px] rounded-full text-[14px] font-bold text-white flex items-center justify-center shadow-lg transition-transform hover:scale-110"
+                            style={{ backgroundColor: color }}
                           >
-                            <button
-                              className="w-[34px] h-[34px] rounded-full text-[16px] font-bold text-white flex items-center justify-center shadow-lg transition-transform hover:scale-110"
-                              style={{ backgroundColor: color }}
-                            >
-                              {letter}
-                            </button>
-                          </DwellPieProgress>
-                        </div>
-                      )
-                    })}
-                    <button
-                      onClick={() => setExpandedGroup(null)}
-                      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[24px] h-[24px] rounded-full bg-[#9ca3af] text-white text-[11px] flex items-center justify-center hover:bg-[#6b7280] cursor-pointer"
-                    >
-                      X
-                    </button>
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </div>
+                            {letter}
+                          </button>
+                        </DwellPieProgress>
+                      </div>
+                    )
+                  })}
+                  <button
+                    onClick={() => setExpandedGroup(null)}
+                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[20px] h-[20px] rounded-full bg-[#9ca3af] text-white text-[10px] flex items-center justify-center hover:bg-[#6b7280] cursor-pointer"
+                  >
+                    X
+                  </button>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
 
-        {/* Space bar */}
-        <DwellPieProgress size={34} duration={1000} onDwellComplete={handleSpace} className="w-full max-w-[440px]">
-          <button className="w-full h-[34px] rounded-lg bg-[#ffffff] text-[#9ca3af] text-[12px] font-medium flex items-center justify-center shadow-sm hover:bg-[#e8f0ff]">
-            SPACE
-          </button>
-        </DwellPieProgress>
+      {/* Space bar */}
+      <DwellPieProgress size={30} duration={1000} onDwellComplete={handleSpace} className="w-full max-w-[400px]">
+        <button className="w-full h-[30px] rounded-lg bg-[#ffffff] text-[#9ca3af] text-[11px] font-medium flex items-center justify-center shadow-sm hover:bg-[#e8f0ff]">
+          SPACE
+        </button>
+      </DwellPieProgress>
 
-        {/* Punctuation row */}
-        <div className="flex gap-1 flex-wrap justify-center">
-          {PUNCTUATION_ROW.map((p) => (
-            <DwellPieProgress key={p} size={30} duration={1000} onDwellComplete={() => handleChar(p)}>
-              <button className="w-[30px] h-[30px] rounded-md bg-[#e5e7eb] text-[#1a1a1a] text-[14px] font-medium flex items-center justify-center shadow-sm hover:bg-[#d1d5db]">
-                {p}
-              </button>
-            </DwellPieProgress>
-          ))}
-        </div>
+      {/* Punctuation row */}
+      <div className="flex gap-1 flex-wrap justify-center max-w-[400px]">
+        {PUNCTUATION_ROW.map((p) => (
+          <DwellPieProgress key={p} size={26} duration={1000} onDwellComplete={() => handleChar(p)}>
+            <button className="w-[26px] h-[26px] rounded-md bg-[#e5e7eb] text-[#1a1a1a] text-[12px] font-medium flex items-center justify-center shadow-sm hover:bg-[#d1d5db]">
+              {p}
+            </button>
+          </DwellPieProgress>
+        ))}
       </div>
     </div>
   )
