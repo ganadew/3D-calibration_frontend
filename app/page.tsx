@@ -1,9 +1,14 @@
 "use client"
 
 import { useState, useCallback } from "react"
+import dynamic from "next/dynamic"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import DwellPieProgress from "@/components/dwell-pie-progress"
 import KoreanKeyboard from "@/components/korean-keyboard"
+import GazePointerDispatcher from "@/components/gaze-pointer-dispatcher"
+import { useGazeTracking } from "@/hooks/use-gaze-tracking"
+
+const Spline = dynamic(() => import("@splinetool/react-spline"), { ssr: false })
 
 const calibrationSteps = [
   {
@@ -11,18 +16,21 @@ const calibrationSteps = [
     title: "시선 캘리브레이션",
     description: "화면의 캐릭터가 커서를 따라다닙니다. 시선을 맞춰보세요.",
     splineUrl: "https://my.spline.design/cutecomputerfollowcursor-EAFrQ5nqOIutDFlrc9fr4IWZ/",
+    splineCodeUrl: "https://prod.spline.design/0U6HkU94xGHhzsx1/scene.splinecode",
   },
   {
     id: 2,
     title: "두더지 게임",
     description: "도둑을 잡으세요! 경찰은 피하세요!",
     splineUrl: "https://my.spline.design/gamewhacathief-UQ5bXD9F9PNs6wVfwPoLxvgR/",
+    splineCodeUrl: "https://prod.spline.design/v9Iojidz10BM0EUa/scene.splinecode",
   },
   {
     id: 3,
     title: "볼링 게임",
     description: "볼링공을 굴려 핀을 쓰러뜨려보세요.",
     splineUrl: "https://my.spline.design/splinebowling-6mN3TcPhiMmufr2OiBlkTWgK/",
+    splineCodeUrl: "https://prod.spline.design/IIb3-I0-o5yeE5bf/scene.splinecode",
   },
   {
     id: 4,
@@ -36,6 +44,7 @@ export default function CalibrationPage() {
   const [currentStep, setCurrentStep] = useState(0)
   const [typedText, setTypedText] = useState("")
   const [isKorean, setIsKorean] = useState(true)
+  const { gaze } = useGazeTracking()
 
   const goToPrevious = () => {
     if (currentStep > 0) {
@@ -59,20 +68,27 @@ export default function CalibrationPage() {
   const currentCalibration = calibrationSteps[currentStep]
   const isKeyboardPage = currentStep === 3
 
+  const splineCodeUrl = "splineCodeUrl" in currentCalibration ? (currentCalibration as { splineCodeUrl?: string }).splineCodeUrl : undefined
+
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#1a1a2e]">
+      <GazePointerDispatcher gaze={gaze} />
       {/* Spline Embed - Only show on non-keyboard pages */}
       {!isKeyboardPage && (
         <div className="absolute inset-0">
-          <iframe
-            src={currentCalibration.splineUrl}
-            frameBorder="0"
-            width="100%"
-            height="100%"
-            title={currentCalibration.title}
-            className="w-full h-full"
-            allow="autoplay; fullscreen"
-          />
+          {splineCodeUrl ? (
+            <Spline scene={splineCodeUrl} className="w-full h-full" />
+          ) : (
+            <iframe
+              src={currentCalibration.splineUrl}
+              frameBorder="0"
+              width="100%"
+              height="100%"
+              title={currentCalibration.title}
+              className="w-full h-full"
+              allow="autoplay; fullscreen"
+            />
+          )}
         </div>
       )}
 
