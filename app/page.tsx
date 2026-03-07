@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import DwellPieProgress from "@/components/dwell-pie-progress"
 
@@ -54,29 +54,25 @@ export default function CalibrationPage() {
 
   return (
     <div className="relative min-h-screen w-full overflow-hidden bg-[#1a1a2e]">
-      {/* Spline Embed - Repositioned on workspace page */}
-      <div 
-        className={`absolute transition-all duration-500 ease-in-out ${
-          isWorkspacePage 
-            ? "top-4 left-4 w-[45%] h-[60%] rounded-2xl overflow-hidden shadow-2xl z-10" 
-            : "inset-0"
-        }`}
-      >
-        <iframe
-          src={currentCalibration.splineUrl}
-          frameBorder="0"
-          width="100%"
-          height="100%"
-          title={currentCalibration.title}
-          className="w-full h-full"
-          allow="autoplay; fullscreen"
-        />
-      </div>
+      {/* Spline Embed - Only show on non-workspace pages */}
+      {!isWorkspacePage && (
+        <div className="absolute inset-0">
+          <iframe
+            src={currentCalibration.splineUrl}
+            frameBorder="0"
+            width="100%"
+            height="100%"
+            title={currentCalibration.title}
+            className="w-full h-full"
+            allow="autoplay; fullscreen"
+          />
+        </div>
+      )}
 
       {/* Header - Top Left */}
       <header className={`absolute z-20 transition-all duration-500 ${
         isWorkspacePage 
-          ? "top-4 left-[calc(45%+2rem)]" 
+          ? "top-8 left-8" 
           : "top-8 left-8"
       }`}>
         <h1 className="text-3xl font-bold text-white drop-shadow-lg">
@@ -87,12 +83,14 @@ export default function CalibrationPage() {
         </p>
       </header>
 
-      {/* English Virtual Keyboard - Right side, always visible on workspace page */}
+      {/* English Virtual Keyboard - Center, always visible on workspace page */}
       {isWorkspacePage && (
-        <WorkspaceKeyboard 
-          typedText={typedText}
-          setTypedText={setTypedText}
-        />
+        <div className="absolute inset-0 flex items-center justify-center z-10">
+          <WorkspaceKeyboard 
+            typedText={typedText}
+            setTypedText={setTypedText}
+          />
+        </div>
       )}
 
       {/* Bottom Navigation Area */}
@@ -199,57 +197,25 @@ function WorkspaceKeyboard({
   const [hoveredGroup, setHoveredGroup] = useState<number | null>(null)
   const [expandedGroup, setExpandedGroup] = useState<number | null>(null)
 
-  // Send keyboard input to Spline iframe
-  useEffect(() => {
-    const iframe = document.querySelector('iframe[title="워크 스페이스"]') as HTMLIFrameElement
-    if (iframe && iframe.contentWindow) {
-      // Try to communicate with Spline via postMessage
-      try {
-        iframe.contentWindow.postMessage({
-          type: 'keyboardInput',
-          text: typedText
-        }, '*')
-      } catch (e) {
-        // Cross-origin restrictions may prevent this
-      }
-    }
-  }, [typedText])
-
   const handleChar = useCallback((c: string) => {
     setTypedText(typedText + c)
     setExpandedGroup(null)
-    // Simulate keyboard event for Spline
-    simulateKeyPress(c)
   }, [typedText, setTypedText])
 
   const handleSpace = useCallback(() => {
     setTypedText(typedText + " ")
     setExpandedGroup(null)
-    simulateKeyPress(" ")
   }, [typedText, setTypedText])
 
   const handleBackspace = useCallback(() => {
     setTypedText(typedText.slice(0, -1))
     setExpandedGroup(null)
-    simulateKeyPress("Backspace")
   }, [typedText, setTypedText])
 
   const handleEnter = useCallback(() => {
     setTypedText(typedText + "\n")
     setExpandedGroup(null)
-    simulateKeyPress("Enter")
   }, [typedText, setTypedText])
-
-  const simulateKeyPress = (key: string) => {
-    // Create and dispatch keyboard events to try to interact with Spline
-    const keyboardEvent = new KeyboardEvent('keydown', {
-      key: key,
-      code: key === " " ? "Space" : key === "Backspace" ? "Backspace" : key === "Enter" ? "Enter" : `Key${key.toUpperCase()}`,
-      bubbles: true,
-      cancelable: true
-    })
-    document.dispatchEvent(keyboardEvent)
-  }
 
   const handleGroupHover = useCallback((groupIndex: number) => {
     setHoveredGroup(groupIndex)
@@ -263,7 +229,7 @@ function WorkspaceKeyboard({
   }, [])
 
   return (
-    <div className="absolute top-4 right-4 bottom-24 w-[52%] z-20 flex items-center justify-center">
+    <div className="flex items-center justify-center">
       <div 
         className="relative bg-[#f0f2f5] rounded-2xl shadow-2xl p-5 flex flex-col items-center gap-4 w-full max-w-[520px]"
       >
