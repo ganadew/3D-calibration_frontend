@@ -1,8 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useCallback } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import EnglishKeyboard from "@/components/english-keyboard"
 import DwellPieProgress from "@/components/dwell-pie-progress"
 
 const calibrationSteps = [
@@ -57,12 +56,12 @@ export default function CalibrationPage() {
   const isWorkspacePage = currentStep === 3
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden">
-      {/* Spline Embed - Background */}
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#1a1a2e]">
+      {/* Spline Embed - Always visible, repositioned when keyboard active */}
       <div 
-        className={`absolute transition-all duration-500 ${
+        className={`absolute transition-all duration-500 ease-in-out ${
           showKeyboard && isWorkspacePage 
-            ? "top-4 left-4 w-[40%] h-[50%] rounded-2xl overflow-hidden shadow-2xl" 
+            ? "top-4 left-4 w-[45%] h-[55%] rounded-2xl overflow-hidden shadow-2xl z-10" 
             : "inset-0"
         }`}
       >
@@ -78,9 +77,9 @@ export default function CalibrationPage() {
       </div>
 
       {/* Header - Top Left */}
-      <header className={`absolute z-10 transition-all duration-500 ${
+      <header className={`absolute z-20 transition-all duration-500 ${
         showKeyboard && isWorkspacePage 
-          ? "top-4 left-[calc(40%+2rem)]" 
+          ? "top-4 left-[calc(45%+2rem)]" 
           : "top-8 left-8"
       }`}>
         <h1 className="text-3xl font-bold text-white drop-shadow-lg">
@@ -91,13 +90,14 @@ export default function CalibrationPage() {
         </p>
       </header>
 
-      {/* Typed Text Display - Shows when keyboard is active */}
-      {showKeyboard && isWorkspacePage && typedText && (
-        <div className="absolute top-32 left-[calc(40%+2rem)] right-8 z-10">
-          <div className="bg-black/40 backdrop-blur-sm rounded-xl p-6 max-w-2xl">
-            <p className="text-white text-2xl font-medium whitespace-pre-wrap break-all leading-relaxed">
-              {typedText}
-              <span className="inline-block w-[3px] h-[28px] bg-[#0565FF] animate-pulse ml-1 align-text-bottom" />
+      {/* Typed Text Display - Shows above Spline when keyboard is active */}
+      {showKeyboard && isWorkspacePage && (
+        <div className="absolute top-[calc(55%+1.5rem)] left-4 w-[45%] z-20">
+          <div className="bg-black/60 backdrop-blur-md rounded-xl p-4 border border-white/10">
+            <p className="text-xs text-white/50 mb-2 font-medium">입력된 텍스트</p>
+            <p className="text-white text-lg font-medium whitespace-pre-wrap break-all leading-relaxed min-h-[60px]">
+              {typedText || <span className="text-white/30">가상 키보드로 입력하세요...</span>}
+              <span className="inline-block w-[2px] h-[20px] bg-[#0565FF] animate-pulse ml-1 align-text-bottom" />
             </p>
           </div>
         </div>
@@ -105,7 +105,7 @@ export default function CalibrationPage() {
 
       {/* Click to Type Button - Only on Workspace Page when keyboard is not shown */}
       {isWorkspacePage && !showKeyboard && (
-        <div className="absolute bottom-32 left-1/2 -translate-x-1/2 z-10">
+        <div className="absolute bottom-32 left-1/2 -translate-x-1/2 z-20">
           <DwellPieProgress
             size={160}
             duration={1200}
@@ -120,18 +120,17 @@ export default function CalibrationPage() {
         </div>
       )}
 
-      {/* English Keyboard Modal */}
+      {/* English Virtual Keyboard - Right side when active */}
       {showKeyboard && isWorkspacePage && (
-        <EnglishKeyboardWithTextSync 
-          onClose={() => {
-            setShowKeyboard(false)
-          }}
-          onTextChange={setTypedText}
+        <WorkspaceKeyboard 
+          onClose={() => setShowKeyboard(false)}
+          typedText={typedText}
+          setTypedText={setTypedText}
         />
       )}
 
       {/* Bottom Navigation Area */}
-      <div className="absolute bottom-8 left-0 right-0 z-10 px-8">
+      <div className="absolute bottom-8 left-0 right-0 z-20 px-8">
         <div className="flex items-center justify-between">
           {/* Empty space for balance */}
           <div className="w-[200px]" />
@@ -201,23 +200,7 @@ export default function CalibrationPage() {
   )
 }
 
-// Extended keyboard component that syncs typed text to parent
-function EnglishKeyboardWithTextSync({ 
-  onClose, 
-  onTextChange 
-}: { 
-  onClose: () => void
-  onTextChange: (text: string) => void 
-}) {
-  return (
-    <EnglishKeyboardInternal onClose={onClose} onTextChange={onTextChange} />
-  )
-}
-
-// Internal keyboard component with text sync
-import { useCallback } from "react"
-import DwellPieProgressInternal from "@/components/dwell-pie-progress"
-
+// Workspace Keyboard Component
 const LETTER_GROUPS = [
   ["q", "r", "s", "t"],
   ["a", "b", "c", "d"],
@@ -241,41 +224,37 @@ const GROUP_POSITIONS = [
 const LETTER_COLORS = ["#3b82f6", "#ef4444", "#eab308", "#22c55e"]
 const PUNCTUATION_ROW = [":", "@", "#", "*", "&", "~", "%", "-", "+", "=", "\\", "/", ".", ",", "?", "!"]
 
-function EnglishKeyboardInternal({ 
+function WorkspaceKeyboard({ 
   onClose, 
-  onTextChange 
+  typedText,
+  setTypedText
 }: { 
   onClose: () => void
-  onTextChange: (text: string) => void 
+  typedText: string
+  setTypedText: (text: string) => void 
 }) {
-  const [text, setText] = useState("")
   const [hoveredGroup, setHoveredGroup] = useState<number | null>(null)
   const [expandedGroup, setExpandedGroup] = useState<number | null>(null)
 
-  const updateText = useCallback((newText: string) => {
-    setText(newText)
-    onTextChange(newText)
-  }, [onTextChange])
-
   const handleChar = useCallback((c: string) => {
-    updateText(text + c)
+    setTypedText(typedText + c)
     setExpandedGroup(null)
-  }, [text, updateText])
+  }, [typedText, setTypedText])
 
   const handleSpace = useCallback(() => {
-    updateText(text + " ")
+    setTypedText(typedText + " ")
     setExpandedGroup(null)
-  }, [text, updateText])
+  }, [typedText, setTypedText])
 
   const handleBackspace = useCallback(() => {
-    updateText(text.slice(0, -1))
+    setTypedText(typedText.slice(0, -1))
     setExpandedGroup(null)
-  }, [text, updateText])
+  }, [typedText, setTypedText])
 
   const handleEnter = useCallback(() => {
-    updateText(text + "\n")
+    setTypedText(typedText + "\n")
     setExpandedGroup(null)
-  }, [text, updateText])
+  }, [typedText, setTypedText])
 
   const handleGroupHover = useCallback((groupIndex: number) => {
     setHoveredGroup(groupIndex)
@@ -289,10 +268,9 @@ function EnglishKeyboardInternal({
   }, [])
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center">
+    <div className="absolute top-4 right-4 bottom-24 w-[52%] z-20 flex items-center justify-center">
       <div 
-        className="relative bg-[#f0f2f5] rounded-2xl shadow-2xl p-5 flex flex-col items-center gap-4" 
-        style={{ minWidth: 500, marginTop: '10vh' }}
+        className="relative bg-[#f0f2f5] rounded-2xl shadow-2xl p-5 flex flex-col items-center gap-4 w-full max-w-[520px]"
       >
         {/* Close / Exit button */}
         <button
@@ -302,29 +280,29 @@ function EnglishKeyboardInternal({
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
             <path d="M15 18l-6-6 6-6" />
           </svg>
-          {"나가기"}
+          나가기
         </button>
 
         {/* Text display area */}
-        <div className="flex gap-2 w-full max-w-[420px] mt-8">
+        <div className="flex gap-2 w-full max-w-[440px] mt-8">
           <div className="flex-1 bg-[#ffffff] rounded-lg border border-[#d1d5db] p-3 min-h-[80px] max-h-[100px] overflow-auto shadow-inner">
             <p className="text-[16px] text-[#1a1a1a] font-medium whitespace-pre-wrap break-all leading-relaxed">
-              {text || <span className="text-[#9ca3af]">{"Type here..."}</span>}
+              {typedText || <span className="text-[#9ca3af]">Type here...</span>}
               <span className="inline-block w-[2px] h-[18px] bg-[#0566FF] animate-pulse ml-[1px] align-text-bottom" />
             </p>
           </div>
           {/* Del + Enter */}
           <div className="flex flex-col gap-1">
-            <DwellPieProgressInternal size={44} duration={1000} onDwellComplete={handleBackspace}>
+            <DwellPieProgress size={44} duration={1000} onDwellComplete={handleBackspace}>
               <button className="w-[50px] h-[44px] rounded-lg bg-[#ef4444] text-[#ffffff] text-[13px] font-bold flex items-center justify-center shadow-sm hover:bg-[#dc2626]">
                 Del
               </button>
-            </DwellPieProgressInternal>
-            <DwellPieProgressInternal size={44} duration={1000} onDwellComplete={handleEnter}>
+            </DwellPieProgress>
+            <DwellPieProgress size={44} duration={1000} onDwellComplete={handleEnter}>
               <button className="w-[50px] h-[44px] rounded-lg bg-[#0566FF] text-[#ffffff] text-[13px] font-bold flex items-center justify-center shadow-sm hover:bg-[#0450cc]">
                 Enter
               </button>
-            </DwellPieProgressInternal>
+            </DwellPieProgress>
           </div>
         </div>
 
@@ -389,7 +367,7 @@ function EnglishKeyboardInternal({
                             transform: "translate(-50%, -50%)",
                           }}
                         >
-                          <DwellPieProgressInternal
+                          <DwellPieProgress
                             size={38}
                             duration={1000}
                             onDwellComplete={() => handleChar(letter)}
@@ -400,7 +378,7 @@ function EnglishKeyboardInternal({
                             >
                               {letter}
                             </button>
-                          </DwellPieProgressInternal>
+                          </DwellPieProgress>
                         </div>
                       )
                     })}
@@ -418,20 +396,20 @@ function EnglishKeyboardInternal({
         </div>
 
         {/* Space bar */}
-        <DwellPieProgressInternal size={34} duration={1000} onDwellComplete={handleSpace} className="w-full max-w-[420px]">
+        <DwellPieProgress size={34} duration={1000} onDwellComplete={handleSpace} className="w-full max-w-[440px]">
           <button className="w-full h-[34px] rounded-lg bg-[#ffffff] text-[#9ca3af] text-[12px] font-medium flex items-center justify-center shadow-sm hover:bg-[#e8f0ff]">
             SPACE
           </button>
-        </DwellPieProgressInternal>
+        </DwellPieProgress>
 
         {/* Punctuation row */}
         <div className="flex gap-1 flex-wrap justify-center">
           {PUNCTUATION_ROW.map((p) => (
-            <DwellPieProgressInternal key={p} size={30} duration={1000} onDwellComplete={() => handleChar(p)}>
+            <DwellPieProgress key={p} size={30} duration={1000} onDwellComplete={() => handleChar(p)}>
               <button className="w-[30px] h-[30px] rounded-md bg-[#e5e7eb] text-[#1a1a1a] text-[14px] font-medium flex items-center justify-center shadow-sm hover:bg-[#d1d5db]">
                 {p}
               </button>
-            </DwellPieProgressInternal>
+            </DwellPieProgress>
           ))}
         </div>
       </div>
