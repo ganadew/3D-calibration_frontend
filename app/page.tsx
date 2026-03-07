@@ -225,7 +225,7 @@ function CrystalComputer({ typedText }: { typedText: string }) {
             {/* Text Display */}
             <p className="text-white/90 text-sm font-medium whitespace-pre-wrap break-all leading-relaxed">
               {typedText}
-              <span className="inline-block w-[2px] h-[16px] bg-[#0565FF] animate-pulse ml-[1px] align-text-bottom" />
+              <span className="inline-block w-[2px] h-[16px] bg-white animate-pulse ml-[1px] align-text-bottom" />
             </p>
           </div>
         </div>
