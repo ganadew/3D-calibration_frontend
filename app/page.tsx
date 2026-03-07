@@ -180,7 +180,104 @@ export default function CalibrationPage() {
   )
 }
 
-// English Keyboard Component - Updated UI based on design
+// Letter Group Circle Component for English Keyboard
+function LetterGroupCircle({
+  group,
+  groupIndex,
+  hoveredGroup,
+  expandedGroup,
+  onHover,
+  onLeave,
+  onChar,
+  onClose,
+}: {
+  group: string[]
+  groupIndex: number
+  hoveredGroup: number | null
+  expandedGroup: number | null
+  onHover: (index: number) => void
+  onLeave: () => void
+  onChar: (char: string) => void
+  onClose: () => void
+}) {
+  const isHovered = hoveredGroup === groupIndex
+  const isExpanded = expandedGroup === groupIndex
+  const letterColors = ["#3b82f6", "#ef4444", "#eab308", "#22c55e"]
+
+  if (isExpanded) {
+    return (
+      <div className="relative w-[90px] h-[90px]">
+        {group.map((letter, li) => {
+          const letterPositions = [
+            { x: 0, y: -26 },
+            { x: -26, y: 0 },
+            { x: 26, y: 0 },
+            { x: 0, y: 26 },
+          ]
+          const lpos = letterPositions[li] || { x: 0, y: 0 }
+          const color = letterColors[li % letterColors.length]
+
+          return (
+            <div
+              key={li}
+              className="absolute"
+              style={{
+                left: `calc(50% + ${lpos.x}px)`,
+                top: `calc(50% + ${lpos.y}px)`,
+                transform: "translate(-50%, -50%)",
+              }}
+            >
+              <DwellPieProgress
+                size={32}
+                duration={1000}
+                onDwellComplete={() => onChar(letter)}
+              >
+                <button
+                  className="w-[30px] h-[30px] rounded-full text-sm font-bold text-white flex items-center justify-center shadow-lg transition-transform hover:scale-110"
+                  style={{ backgroundColor: color }}
+                >
+                  {letter}
+                </button>
+              </DwellPieProgress>
+            </div>
+          )
+        })}
+        <button
+          onClick={onClose}
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[20px] h-[20px] rounded-full bg-[#9ca3af] text-white text-[10px] flex items-center justify-center hover:bg-[#6b7280] cursor-pointer"
+        >
+          X
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      onMouseEnter={() => onHover(groupIndex)}
+      onMouseLeave={onLeave}
+      className={`relative w-[60px] h-[60px] rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer
+        ${isHovered 
+          ? "bg-[#0565FF] shadow-lg shadow-[#0565FF]/40 scale-110 ring-2 ring-[#0565FF]" 
+          : "bg-white shadow-md hover:bg-[#f0f4ff]"
+        }`}
+    >
+      <div className="grid grid-cols-2 gap-0.5">
+        {group.map((letter, li) => (
+          <span
+            key={li}
+            className={`text-xs font-semibold w-[18px] h-[18px] flex items-center justify-center rounded transition-colors
+              ${isHovered ? "text-white" : "text-[#1a1a1a]"}`}
+          >
+            {letter}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// English Keyboard Component - Grid-based layout
 const LETTER_GROUPS = [
   ["q", "r", "s", "t"],
   ["a", "b", "c", "d"],
@@ -189,17 +286,6 @@ const LETTER_GROUPS = [
   ["m", "n", "o", "p"],
   ["u", "v", "w", "x"],
   ["y", "z"],
-]
-
-// Positions for diamond/hexagon layout - adjusted to fit within container
-const GROUP_POSITIONS = [
-  { x: 0, y: 10 },      // q r s t - top center
-  { x: -65, y: 70 },    // a b c d - left
-  { x: 65, y: 70 },     // e f g h - right
-  { x: -65, y: 130 },   // i j k l - left
-  { x: 65, y: 130 },    // m n o p - right
-  { x: -40, y: 190 },   // u v w x - bottom left
-  { x: 40, y: 190 },    // y z - bottom right
 ]
 
 const LETTER_COLORS = ["#3b82f6", "#ef4444", "#eab308", "#22c55e"]
@@ -280,93 +366,93 @@ function EnglishKeyboard({
         </div>
       </div>
 
-      {/* Letter groups in diamond layout */}
-      <div className="relative bg-[#e8f0ff] rounded-2xl" style={{ width: 340, height: 260 }}>
-        {LETTER_GROUPS.map((group, gi) => {
-          const pos = GROUP_POSITIONS[gi]
-          const isHovered = hoveredGroup === gi
-          const isExpanded = expandedGroup === gi
-
-          return (
-            <div
-              key={gi}
-              className="absolute"
-              style={{
-                left: `calc(50% + ${pos.x}px)`,
-                top: `${pos.y + 20}px`,
-                transform: "translateX(-50%)",
-              }}
-            >
-              {!isExpanded ? (
-                <div
-                  onMouseEnter={() => handleGroupHover(gi)}
-                  onMouseLeave={handleGroupLeave}
-                  className={`relative w-[60px] h-[60px] rounded-full flex items-center justify-center transition-all duration-200 cursor-pointer
-                    ${isHovered 
-                      ? "bg-[#0565FF] shadow-lg shadow-[#0565FF]/40 scale-110 ring-2 ring-[#0565FF]" 
-                      : "bg-white shadow-md hover:bg-[#f0f4ff]"
-                    }`}
-                >
-                  <div className="grid grid-cols-2 gap-0.5">
-                    {group.map((letter, li) => (
-                      <span
-                        key={li}
-                        className={`text-xs font-semibold w-[18px] h-[18px] flex items-center justify-center rounded transition-colors
-                          ${isHovered ? "text-white" : "text-[#1a1a1a]"}`}
-                      >
-                        {letter}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="relative w-[90px] h-[90px]">
-                  {group.map((letter, li) => {
-                    const letterPositions = [
-                      { x: 0, y: -26 },
-                      { x: -26, y: 0 },
-                      { x: 26, y: 0 },
-                      { x: 0, y: 26 },
-                    ]
-                    const lpos = letterPositions[li] || { x: 0, y: 0 }
-                    const color = LETTER_COLORS[li % LETTER_COLORS.length]
-
-                    return (
-                      <div
-                        key={li}
-                        className="absolute"
-                        style={{
-                          left: `calc(50% + ${lpos.x}px)`,
-                          top: `calc(50% + ${lpos.y}px)`,
-                          transform: "translate(-50%, -50%)",
-                        }}
-                      >
-                        <DwellPieProgress
-                          size={32}
-                          duration={1000}
-                          onDwellComplete={() => handleChar(letter)}
-                        >
-                          <button
-                            className="w-[30px] h-[30px] rounded-full text-sm font-bold text-white flex items-center justify-center shadow-lg transition-transform hover:scale-110"
-                            style={{ backgroundColor: color }}
-                          >
-                            {letter}
-                          </button>
-                        </DwellPieProgress>
-                      </div>
-                    )
-                  })}
-                  <button
-                    onClick={() => setExpandedGroup(null)}
-                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[20px] h-[20px] rounded-full bg-[#9ca3af] text-white text-[10px] flex items-center justify-center hover:bg-[#6b7280] cursor-pointer"
-                  >
-                    X
-                  </button>
-                </div>
-              )}
-            </div>
-          )
-        })}
+      {/* Letter groups in grid layout */}
+      <div className="bg-[#e8f0ff] rounded-2xl p-4 flex flex-col items-center gap-3" style={{ width: 340 }}>
+        {/* Row 1: q r s t (center) */}
+        <div className="flex justify-center">
+          <LetterGroupCircle
+            group={LETTER_GROUPS[0]}
+            groupIndex={0}
+            hoveredGroup={hoveredGroup}
+            expandedGroup={expandedGroup}
+            onHover={handleGroupHover}
+            onLeave={handleGroupLeave}
+            onChar={handleChar}
+            onClose={() => setExpandedGroup(null)}
+          />
+        </div>
+        
+        {/* Row 2: a b c d | e f g h */}
+        <div className="flex justify-center gap-16">
+          <LetterGroupCircle
+            group={LETTER_GROUPS[1]}
+            groupIndex={1}
+            hoveredGroup={hoveredGroup}
+            expandedGroup={expandedGroup}
+            onHover={handleGroupHover}
+            onLeave={handleGroupLeave}
+            onChar={handleChar}
+            onClose={() => setExpandedGroup(null)}
+          />
+          <LetterGroupCircle
+            group={LETTER_GROUPS[2]}
+            groupIndex={2}
+            hoveredGroup={hoveredGroup}
+            expandedGroup={expandedGroup}
+            onHover={handleGroupHover}
+            onLeave={handleGroupLeave}
+            onChar={handleChar}
+            onClose={() => setExpandedGroup(null)}
+          />
+        </div>
+        
+        {/* Row 3: i j k l | m n o p */}
+        <div className="flex justify-center gap-16">
+          <LetterGroupCircle
+            group={LETTER_GROUPS[3]}
+            groupIndex={3}
+            hoveredGroup={hoveredGroup}
+            expandedGroup={expandedGroup}
+            onHover={handleGroupHover}
+            onLeave={handleGroupLeave}
+            onChar={handleChar}
+            onClose={() => setExpandedGroup(null)}
+          />
+          <LetterGroupCircle
+            group={LETTER_GROUPS[4]}
+            groupIndex={4}
+            hoveredGroup={hoveredGroup}
+            expandedGroup={expandedGroup}
+            onHover={handleGroupHover}
+            onLeave={handleGroupLeave}
+            onChar={handleChar}
+            onClose={() => setExpandedGroup(null)}
+          />
+        </div>
+        
+        {/* Row 4: u v w x | y z */}
+        <div className="flex justify-center gap-8">
+          <LetterGroupCircle
+            group={LETTER_GROUPS[5]}
+            groupIndex={5}
+            hoveredGroup={hoveredGroup}
+            expandedGroup={expandedGroup}
+            onHover={handleGroupHover}
+            onLeave={handleGroupLeave}
+            onChar={handleChar}
+            onClose={() => setExpandedGroup(null)}
+          />
+          <LetterGroupCircle
+            group={LETTER_GROUPS[6]}
+            groupIndex={6}
+            hoveredGroup={hoveredGroup}
+            expandedGroup={expandedGroup}
+            onHover={handleGroupHover}
+            onLeave={handleGroupLeave}
+            onChar={handleChar}
+            onClose={() => setExpandedGroup(null)}
+          />
+        </div>
       </div>
 
       {/* Space bar */}
