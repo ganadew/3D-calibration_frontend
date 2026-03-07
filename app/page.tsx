@@ -86,26 +86,34 @@ export default function CalibrationPage() {
         </p>
       </header>
 
-      {/* Virtual Keyboard - Toggleable Korean/English */}
+      {/* Virtual Keyboard Page - Crystal Computer + Keyboard */}
       {isKeyboardPage && (
         <div className="absolute inset-0 flex items-center justify-center z-10 pt-20 pb-24 px-8">
-          <div className="flex flex-col items-center">
-            <span className="text-white text-sm font-medium mb-2">
-              {isKorean ? "한글 키보드" : "영어 키보드"}
-            </span>
-            {isKorean ? (
-              <KoreanKeyboard 
-                typedText={typedText}
-                setTypedText={setTypedText}
-                onSwitchLanguage={handleSwitchLanguage}
-              />
-            ) : (
-              <EnglishKeyboard 
-                typedText={typedText}
-                setTypedText={setTypedText}
-                onSwitchLanguage={handleSwitchLanguage}
-              />
-            )}
+          <div className="flex items-center gap-12">
+            {/* Left: Crystal Computer Component */}
+            <div className="flex flex-col items-center">
+              <CrystalComputer typedText={typedText} />
+            </div>
+            
+            {/* Right: Virtual Keyboard */}
+            <div className="flex flex-col items-center">
+              <span className="text-white text-sm font-medium mb-2">
+                {isKorean ? "한글 키보드" : "영어 키보드"}
+              </span>
+              {isKorean ? (
+                <KoreanKeyboard 
+                  typedText={typedText}
+                  setTypedText={setTypedText}
+                  onSwitchLanguage={handleSwitchLanguage}
+                />
+              ) : (
+                <EnglishKeyboard 
+                  typedText={typedText}
+                  setTypedText={setTypedText}
+                  onSwitchLanguage={handleSwitchLanguage}
+                />
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -175,6 +183,167 @@ export default function CalibrationPage() {
             </button>
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+// Crystal Computer Component
+function CrystalComputer({ typedText }: { typedText: string }) {
+  return (
+    <div className="relative" style={{ width: 400, height: 350 }}>
+      {/* Monitor */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2">
+        {/* Monitor Frame */}
+        <div 
+          className="relative rounded-[24px] p-3"
+          style={{
+            width: 280,
+            height: 200,
+            background: "linear-gradient(145deg, rgba(200, 230, 240, 0.9), rgba(180, 220, 235, 0.7))",
+            boxShadow: "0 8px 32px rgba(100, 200, 220, 0.3), inset 0 2px 8px rgba(255, 255, 255, 0.5)",
+            border: "2px solid rgba(255, 255, 255, 0.4)",
+          }}
+        >
+          {/* Screen */}
+          <div 
+            className="w-full h-full rounded-[16px] p-4 overflow-auto"
+            style={{
+              background: "linear-gradient(135deg, #5a6a8a 0%, #4a5a7a 100%)",
+              boxShadow: "inset 0 2px 8px rgba(0, 0, 0, 0.2)",
+            }}
+          >
+            {/* Sticky Note */}
+            <div 
+              className="absolute top-5 right-6 w-10 h-10 rounded-sm"
+              style={{
+                background: "linear-gradient(135deg, #f5e6a3 0%, #e8d88c 100%)",
+                transform: "rotate(5deg)",
+                boxShadow: "2px 2px 4px rgba(0, 0, 0, 0.1)",
+              }}
+            />
+            {/* Text Display */}
+            <p className="text-white/90 text-sm font-medium whitespace-pre-wrap break-all leading-relaxed">
+              {typedText}
+              <span className="inline-block w-[2px] h-[16px] bg-[#0565FF] animate-pulse ml-[1px] align-text-bottom" />
+            </p>
+          </div>
+        </div>
+        
+        {/* Monitor Stand */}
+        <div 
+          className="mx-auto mt-1"
+          style={{
+            width: 60,
+            height: 20,
+            background: "linear-gradient(180deg, rgba(180, 230, 240, 0.8), rgba(160, 220, 235, 0.6))",
+            borderRadius: "4px 4px 8px 8px",
+            boxShadow: "0 4px 8px rgba(100, 200, 220, 0.2)",
+          }}
+        />
+        <div 
+          className="mx-auto"
+          style={{
+            width: 80,
+            height: 12,
+            background: "linear-gradient(180deg, rgba(170, 225, 235, 0.7), rgba(150, 215, 230, 0.5))",
+            borderRadius: "0 0 8px 8px",
+            boxShadow: "0 4px 8px rgba(100, 200, 220, 0.15)",
+          }}
+        />
+      </div>
+
+      {/* Keyboard */}
+      <div 
+        className="absolute bottom-8 left-1/2 -translate-x-1/2"
+        style={{
+          width: 180,
+          height: 60,
+          background: "linear-gradient(145deg, rgba(180, 235, 245, 0.8), rgba(160, 225, 240, 0.6))",
+          borderRadius: "12px",
+          boxShadow: "0 6px 20px rgba(100, 200, 220, 0.25), inset 0 2px 6px rgba(255, 255, 255, 0.4)",
+          border: "1px solid rgba(255, 255, 255, 0.3)",
+        }}
+      >
+        {/* Keyboard Keys Grid */}
+        <div className="p-2 grid grid-cols-8 gap-1">
+          {Array.from({ length: 24 }).map((_, i) => (
+            <div
+              key={i}
+              className="rounded-sm"
+              style={{
+                width: 16,
+                height: 14,
+                background: "linear-gradient(145deg, rgba(200, 245, 255, 0.9), rgba(180, 235, 250, 0.7))",
+                boxShadow: "0 1px 2px rgba(100, 200, 220, 0.2), inset 0 1px 2px rgba(255, 255, 255, 0.5)",
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Mouse */}
+      <div 
+        className="absolute bottom-10 right-8"
+        style={{
+          width: 40,
+          height: 55,
+          background: "linear-gradient(145deg, rgba(190, 240, 250, 0.85), rgba(170, 230, 245, 0.65))",
+          borderRadius: "20px 20px 25px 25px",
+          boxShadow: "0 4px 12px rgba(100, 200, 220, 0.2), inset 0 2px 6px rgba(255, 255, 255, 0.4)",
+          border: "1px solid rgba(255, 255, 255, 0.3)",
+        }}
+      >
+        {/* Mouse Button Line */}
+        <div 
+          className="absolute top-4 left-1/2 -translate-x-1/2 w-[1px] h-4"
+          style={{ background: "rgba(255, 255, 255, 0.5)" }}
+        />
+        {/* Mouse Wheel */}
+        <div 
+          className="absolute top-6 left-1/2 -translate-x-1/2 rounded-full"
+          style={{
+            width: 8,
+            height: 12,
+            background: "linear-gradient(145deg, rgba(210, 250, 255, 0.9), rgba(190, 240, 250, 0.7))",
+            boxShadow: "inset 0 1px 2px rgba(100, 200, 220, 0.3)",
+          }}
+        />
+      </div>
+
+      {/* Coffee Mug */}
+      <div 
+        className="absolute bottom-6 left-6"
+        style={{
+          width: 45,
+          height: 50,
+          background: "linear-gradient(145deg, rgba(200, 245, 255, 0.75), rgba(180, 235, 250, 0.55))",
+          borderRadius: "0 0 8px 8px",
+          boxShadow: "0 4px 12px rgba(100, 200, 220, 0.2), inset 0 2px 6px rgba(255, 255, 255, 0.3)",
+          border: "1px solid rgba(255, 255, 255, 0.25)",
+        }}
+      >
+        {/* Mug Handle */}
+        <div 
+          className="absolute top-2 -right-3"
+          style={{
+            width: 15,
+            height: 25,
+            background: "transparent",
+            border: "3px solid rgba(190, 240, 250, 0.7)",
+            borderRadius: "0 12px 12px 0",
+            borderLeft: "none",
+          }}
+        />
+        {/* Coffee */}
+        <div 
+          className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full"
+          style={{
+            width: 30,
+            height: 10,
+            background: "linear-gradient(180deg, #6b5344 0%, #5a4538 100%)",
+          }}
+        />
       </div>
     </div>
   )
