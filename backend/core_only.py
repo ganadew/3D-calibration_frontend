@@ -46,7 +46,28 @@ WS_PORT = 8765
 gaze_calibrator = None
 gaze_smoother = None
 CALIBRATION_CSV_PATH = "calibration_data.csv"
-FOLLOW_TARGET_CSV_PATH = "calibration_samples.csv"  # 정답 좌표 + gaze 저장 (모든 캘리브레이션)
+FOLLOW_TARGET_CSV_PATH = "calibration_samples.csv"  # target, gaze, head, lighting, screen 저장
+
+# 메인 루프에서 매 프레임 갱신 → WebSocket 핸들러에서 샘플 저장 시 참조
+_latest_env = {
+    "head_yaw": 0.0, "head_pitch": 0.0, "head_roll": 0.0,
+    "lighting_level": 0.0, "lighting_std": 0.0,
+}
+
+def _compute_lighting(rgb, face_bbox, frame_w, frame_h):
+    """얼굴 영역 밝기 평균(level)과 표준편차(std) 계산."""
+    x_min, y_min, x_max, y_max = face_bbox
+    x1 = int(max(0, x_min * frame_w))
+    y1 = int(max(0, y_min * frame_h))
+    x2 = int(min(frame_w, x_max * frame_w))
+    y2 = int(min(frame_h, y_max * frame_h))
+    if x2 <= x1 or y2 <= y1:
+        return 0.0, 0.0
+    roi = rgb[y1:y2, x1:x2]
+    if roi.size == 0:
+        return 0.0, 0.0
+    lum = roi[:, :, 0] * 0.299 + roi[:, :, 1] * 0.587 + roi[:, :, 2] * 0.114
+    return float(np.mean(lum)), float(np.std(lum))
 
 # ---------------------------
 # WebSocket 서버 및 전송 함수
@@ -77,7 +98,9 @@ def start_ws_server_in_background(calibrator):
                     elif msg.get("type") == "follow_target_samples":
                         samples = msg.get("samples", [])
                         if samples:
-                            _save_calibration_samples(samples, msg.get("source", "unknown"))
+                            sw = int(msg.get("screenWidth", 0)) or 1920
+                            sh = int(msg.get("screenHeight", 0)) or 1080
+                            _save_calibration_samples(samples, msg.get("source", "unknown"), sw, sh)
                 except: pass
         finally:
             WS_CLIENTS.discard(websocket)
@@ -96,23 +119,34 @@ def start_ws_server_in_background(calibrator):
 
     threading.Thread(target=_run, daemon=True).start()
 
-def _save_calibration_samples(samples, source="unknown"):
-    """캘리브레이션 샘플 저장 (정답 좌표 + gaze). target_x,y=정답, gaze_x,y=사용자 시선."""
+def _save_calibration_samples(samples, source="unknown", screen_width=1920, screen_height=1080):
+    """캘리브레이션 샘플 저장: target, gaze, head_pose, lighting, screen."""
     if not samples:
         return
+    env = _latest_env
     file_exists = os.path.isfile(FOLLOW_TARGET_CSV_PATH)
     try:
         with open(FOLLOW_TARGET_CSV_PATH, "a", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             if not file_exists:
-                w.writerow(["source", "target_x", "target_y", "gaze_x", "gaze_y", "error"])
+                w.writerow([
+                    "source", "target_x", "target_y", "gaze_x", "gaze_y", "error",
+                    "head_yaw", "head_pitch", "head_roll",
+                    "lighting_level", "lighting_std",
+                    "screen_width", "screen_height",
+                ])
             for s in samples:
                 tx = float(s.get("targetX", 0))
                 ty = float(s.get("targetY", 0))
                 gx = float(s.get("gazeX", 0))
                 gy = float(s.get("gazeY", 0))
                 err = ((tx - gx) ** 2 + (ty - gy) ** 2) ** 0.5
-                w.writerow([source, tx, ty, gx, gy, round(err, 6)])
+                w.writerow([
+                    source, tx, ty, gx, gy, round(err, 6),
+                    round(env["head_yaw"], 6), round(env["head_pitch"], 6), round(env["head_roll"], 6),
+                    round(env["lighting_level"], 6), round(env["lighting_std"], 6),
+                    screen_width, screen_height,
+                ])
     except Exception as e:
         print(f"⚠️ calibration 저장 실패: {e}")
 
@@ -199,7 +233,13 @@ def main():
 
         if res.face_landmarks:
             lm = res.face_landmarks[0]
-            
+            face_bbox = get_face_bbox_from_landmarks(lm)
+            hp = get_head_pose(lm, w, h)
+            if hp:
+                _latest_env["head_yaw"], _latest_env["head_pitch"], _latest_env["head_roll"] = hp
+            lev, lstd = _compute_lighting(rgb, face_bbox, w, h)
+            _latest_env["lighting_level"], _latest_env["lighting_std"] = lev, lstd
+
             # --- [시각화] 눈 좌표에 초록색 점 찍기 ---
             for idx in (LEFT_EYE_PTS + RIGHT_EYE_PTS):
                 p = lm[idx]
@@ -213,7 +253,6 @@ def main():
             # Pupil & Gaze 로직
             pupil_xy = get_pupil_position(lm)
             if pupil_xy:
-                face_bbox = get_face_bbox_from_landmarks(lm)
                 px, py = normalize_to_face_relative(pupil_xy[0], pupil_xy[1], face_bbox)
 
                 if gaze_calibrator.is_collecting:

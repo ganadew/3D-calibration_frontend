@@ -241,7 +241,7 @@ export default function DrumPage({
   }, [gaze?.x, gaze?.y, isPlaying, currentTarget, handleTargetHit])
 
   useEffect(() => {
-    if (!isPlaying || !gaze || !currentTarget) return
+    if (!isPlaying || !gaze || !currentTarget || !isGazeInsideBlue) return
     const { x: cx, y: cy } = getBlueCircleCenterPx(currentTarget)
     const t = { x: cx / DRUM_CONTAINER.width, y: cy / DRUM_CONTAINER.height }
     samplesRef.current.push({
@@ -251,7 +251,7 @@ export default function DrumPage({
       gazeX: gaze.x,
       gazeY: gaze.y,
     })
-  }, [gaze?.x, gaze?.y, isPlaying, currentTarget])
+  }, [gaze?.x, gaze?.y, isPlaying, currentTarget, isGazeInsideBlue])
 
   const getKeyStyle = (target: DrumTarget) => {
     const baseStyle: React.CSSProperties = {

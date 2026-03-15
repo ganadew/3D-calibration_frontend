@@ -45,9 +45,11 @@ interface KoreanKeyboardProps {
   onSwitchLanguage?: () => void
   onComposingChange?: (composing: string) => void
   gaze?: { x: number; y: number } | null
+  /** dwell 완료 시 캘리브레이션 샘플 전송 (target, gaze) */
+  onSendSample?: (targetX: number, targetY: number, gazeX: number, gazeY: number) => void
 }
 
-export default function KoreanKeyboard({ typedText, setTypedText, onSwitchLanguage, onComposingChange, gaze }: KoreanKeyboardProps) {
+export default function KoreanKeyboard({ typedText, setTypedText, onSwitchLanguage, onComposingChange, gaze, onSendSample }: KoreanKeyboardProps) {
   const [composing, setComposing] = useState("")
   const [imeState, setImeState] = useState<IMEState>(initialIMEState())
   const [activeDwellId, setActiveDwellId] = useState<string | null>(null)
@@ -189,6 +191,14 @@ export default function KoreanKeyboard({ typedText, setTypedText, onSwitchLangua
     blocked: (activeDwellId !== null && activeDwellId !== id) || activeConsonantKey !== null,
     onDwellActive: (x: string) => setActiveDwellId(x),
     onDwellInactive: (x: string) => setActiveDwellId((prev) => (prev === x ? null : prev)),
+    onDwellCompleteWithRect:
+      onSendSample && gaze
+        ? (rect: DOMRect) => {
+            const targetX = (rect.left + rect.width / 2) / window.innerWidth
+            const targetY = (rect.top + rect.height / 2) / window.innerHeight
+            onSendSample(targetX, targetY, gaze.x, gaze.y)
+          }
+        : undefined,
   })
 
 
@@ -236,6 +246,7 @@ export default function KoreanKeyboard({ typedText, setTypedText, onSwitchLangua
                       strokes={vowelStrokes}
                       activeDwellId={activeDwellId}
                       setActiveDwellId={setActiveDwellId}
+                      onSendSample={onSendSample}
                     />
                   )}
                 </div>
@@ -350,6 +361,7 @@ function VowelHelperOverlay({
   strokes,
   activeDwellId,
   setActiveDwellId,
+  onSendSample,
 }: {
   gaze?: { x: number; y: number } | null
   onStroke: (s: VowelStroke) => void
@@ -357,6 +369,7 @@ function VowelHelperOverlay({
   strokes: VowelStroke[]
   activeDwellId: string | null
   setActiveDwellId: (value: string | null | ((prev: string | null) => string | null)) => void
+  onSendSample?: (targetX: number, targetY: number, gazeX: number, gazeY: number) => void
 }) {
   const positions: Record<string, { top: string; left: string; transform: string }> = {
     top:    { top: "-72px", left: "50%", transform: "translateX(-50%)" },
@@ -371,6 +384,14 @@ function VowelHelperOverlay({
     blocked: activeDwellId !== null && activeDwellId !== id,
     onDwellActive: (x: string) => setActiveDwellId(x),
     onDwellInactive: (x: string) => setActiveDwellId((prev) => (prev === x ? null : prev)),
+    onDwellCompleteWithRect:
+      onSendSample && gaze
+        ? (rect: DOMRect) => {
+            const targetX = (rect.left + rect.width / 2) / window.innerWidth
+            const targetY = (rect.top + rect.height / 2) / window.innerHeight
+            onSendSample(targetX, targetY, gaze.x, gaze.y)
+          }
+        : undefined,
   })
 
   return (

@@ -13,6 +13,8 @@ interface DwellPieProgressProps {
   fillOpacity?: number
   /** Called when the pie is fully filled */
   onDwellComplete: () => void
+  /** dwell 완료 시 호출 (캘리브레이션 샘플용). rect: 뷰포트 기준 요소 위치 */
+  onDwellCompleteWithRect?: (rect: DOMRect) => void
   children: React.ReactNode
   className?: string
   disabled?: boolean
@@ -41,6 +43,7 @@ export default function DwellPieProgress({
   color = "#0566FF",
   fillOpacity = 0.35,
   onDwellComplete,
+  onDwellCompleteWithRect,
   children,
   className = "",
   disabled = false,
@@ -86,6 +89,9 @@ export default function DwellPieProgress({
 
       if (p >= 1 && !completedRef.current) {
         completedRef.current = true
+        if (containerRef.current && onDwellCompleteWithRect) {
+          onDwellCompleteWithRect(containerRef.current.getBoundingClientRect())
+        }
         onDwellComplete()
         if (id && onDwellInactive) onDwellInactive(id)
         setTimeout(() => {
@@ -101,7 +107,7 @@ export default function DwellPieProgress({
     }
 
     animRef.current = requestAnimationFrame(animate)
-  }, [duration, onDwellComplete, disabled, blocked, id, onDwellActive, onDwellInactive])
+  }, [duration, onDwellComplete, onDwellCompleteWithRect, disabled, blocked, id, onDwellActive, onDwellInactive])
 
   const stopDwell = useCallback(() => {
     if (id && onDwellInactive) onDwellInactive(id)

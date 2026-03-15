@@ -30,6 +30,13 @@ export default function CalibrationPage() {
     sendCalibrationSamples,
   } = useGazeTracking()
 
+  const handleKeyboardSample = useCallback(
+    (targetX: number, targetY: number, gazeX: number, gazeY: number) => {
+      sendCalibrationSamples([{ targetX, targetY, gazeX, gazeY }], "keyboard")
+    },
+    [sendCalibrationSamples]
+  )
+
   const handleSwitchLanguage = () => {
     setIsKorean(!isKorean)
     setComposing("")
@@ -102,6 +109,7 @@ export default function CalibrationPage() {
           progressPercent={progressPercent}
           pageTitle={PAGES[currentStep].title}
           pageDescription={PAGES[currentStep].description}
+          onSendSample={handleKeyboardSample}
         />
       )}
     </div>
@@ -122,6 +130,7 @@ function KeyboardPageSection({
   progressPercent,
   pageTitle,
   pageDescription,
+  onSendSample,
 }: {
   isKorean: boolean
   typedText: string
@@ -135,6 +144,7 @@ function KeyboardPageSection({
   progressPercent: number
   pageTitle: string
   pageDescription: string
+  onSendSample?: (targetX: number, targetY: number, gazeX: number, gazeY: number) => void
 }) {
   return (
     <>
@@ -165,6 +175,7 @@ function KeyboardPageSection({
                       onSwitchLanguage={handleSwitchLanguage}
                       onComposingChange={setComposing}
                       gaze={gaze}
+                      onSendSample={onSendSample}
                     />
                   ) : (
                     <EnglishKeyboard
@@ -172,6 +183,7 @@ function KeyboardPageSection({
                       setTypedText={setTypedText}
                       onSwitchLanguage={handleSwitchLanguage}
                       gaze={gaze}
+                      onSendSample={onSendSample}
                     />
                   )}
               </div>
@@ -320,11 +332,13 @@ function EnglishKeyboard({
   setTypedText,
   onSwitchLanguage,
   gaze,
+  onSendSample,
 }: {
   typedText: string
   setTypedText: React.Dispatch<React.SetStateAction<string>>
   onSwitchLanguage?: () => void
   gaze?: { x: number; y: number } | null
+  onSendSample?: (targetX: number, targetY: number, gazeX: number, gazeY: number) => void
 }) {
   const [hoveredGroup, setHoveredGroup] = useState<number | null>(null)
   const [expandedGroup, setExpandedGroup] = useState<number | null>(null)
@@ -361,6 +375,14 @@ function EnglishKeyboard({
     blocked: activeDwellId !== null && activeDwellId !== id,
     onDwellActive: (x: string) => setActiveDwellId(x),
     onDwellInactive: (x: string) => setActiveDwellId((prev) => (prev === x ? null : prev)),
+    onDwellCompleteWithRect:
+      onSendSample && gaze
+        ? (rect: DOMRect) => {
+            const targetX = (rect.left + rect.width / 2) / window.innerWidth
+            const targetY = (rect.top + rect.height / 2) / window.innerHeight
+            onSendSample(targetX, targetY, gaze.x, gaze.y)
+          }
+        : undefined,
   })
 
   return (

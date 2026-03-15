@@ -196,10 +196,9 @@ export default function MolePage({ gaze, onSendSamples, onNext, onPrevious, prog
   }, [gaze?.x, gaze?.y, isPlaying, activeMole, handleMoleHit])
 
   useEffect(() => {
-    if (!isPlaying || !gaze || activeMole === null) return
+    if (!isPlaying || !gaze || activeMole === null || !isGazeInsideBlue) return
     const hole = HOLE_POSITIONS.find((h) => h.id === activeMole)
     if (!hole) return
-    // 샘플 전송은 기존과 동일하게 3x3 그리드 기준 정규화 좌표로 유지
     const c = {
       x: (hole.col + 0.5) / 3,
       y: (hole.row + 0.5) / 3,
@@ -211,7 +210,7 @@ export default function MolePage({ gaze, onSendSamples, onNext, onPrevious, prog
       gazeX: gaze.x,
       gazeY: gaze.y,
     })
-  }, [gaze?.x, gaze?.y, isPlaying, activeMole])
+  }, [gaze?.x, gaze?.y, isPlaying, activeMole, isGazeInsideBlue])
 
   return (
     <div className="min-h-screen bg-white relative overflow-hidden">

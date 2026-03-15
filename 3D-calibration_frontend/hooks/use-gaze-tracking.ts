@@ -106,11 +106,15 @@ export function useGazeTracking() {
       source: string
     ) => {
       if (wsRef.current?.readyState === WebSocket.OPEN && samples.length > 0) {
+        const screenWidth = typeof window !== "undefined" ? window.innerWidth : 1920
+        const screenHeight = typeof window !== "undefined" ? window.innerHeight : 1080
         wsRef.current.send(
           JSON.stringify({
             type: "follow_target_samples",
             samples,
             source,
+            screenWidth,
+            screenHeight,
           })
         )
       }
