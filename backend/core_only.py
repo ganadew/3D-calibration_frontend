@@ -3,6 +3,9 @@ import base64
 import csv
 import cv2
 import os
+
+from dotenv import load_dotenv
+load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 import time
 import threading
 import asyncio
@@ -11,6 +14,7 @@ import platform
 import numpy as np
 import mediapipe as mp
 import websockets
+import pymysql
 
 from mediapipe.tasks import python
 from mediapipe.tasks.python import vision
@@ -47,6 +51,15 @@ gaze_calibrator = None
 gaze_smoother = None
 CALIBRATION_CSV_PATH = "calibration_data.csv"
 FOLLOW_TARGET_CSV_PATH = "calibration_samples.csv"  # target, gaze, head, lighting, screen 저장
+
+# DB 설정 (공통 DB)
+DB_CONFIG = {
+    "host": os.environ.get("DB_HOST", "ganadew.cvy4keuayqxj.ap-southeast-2.rds.amazonaws.com"),
+    "port": int(os.environ.get("DB_PORT", "3306")),
+    "database": os.environ.get("DB_NAME", "als_db"),
+    "user": os.environ.get("DB_USER", "admin"),
+    "password": os.environ.get("DB_PASSWORD", "hysdew333"),
+}
 
 # 메인 루프에서 매 프레임 갱신 → WebSocket 핸들러에서 샘플 저장 시 참조
 _latest_env = {
@@ -101,6 +114,9 @@ def start_ws_server_in_background(calibrator):
                             sw = int(msg.get("screenWidth", 0)) or 1920
                             sh = int(msg.get("screenHeight", 0)) or 1080
                             _save_calibration_samples(samples, msg.get("source", "unknown"), sw, sh)
+                            user_id = msg.get("userId")
+                            if user_id is not None:
+                                _save_calibration_to_db(samples, sw, sh, int(user_id))
                 except: pass
         finally:
             WS_CLIENTS.discard(websocket)
@@ -149,6 +165,46 @@ def _save_calibration_samples(samples, source="unknown", screen_width=1920, scre
                 ])
     except Exception as e:
         print(f"⚠️ calibration 저장 실패: {e}")
+
+def _save_calibration_to_db(samples, screen_width, screen_height, user_id):
+    """캘리브레이션 샘플을 DB calibration, calibration_points 테이블에 저장."""
+    if not samples:
+        return
+    env = _latest_env
+    errors = []
+    for s in samples:
+        tx = float(s.get("targetX", 0))
+        ty = float(s.get("targetY", 0))
+        gx = float(s.get("gazeX", 0))
+        gy = float(s.get("gazeY", 0))
+        err = ((tx - gx) ** 2 + (ty - gy) ** 2) ** 0.5
+        errors.append(err)
+    avg_err = float(np.mean(errors)) if errors else 0.0
+    try:
+        conn = pymysql.connect(**DB_CONFIG)
+        try:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """INSERT INTO calibration (screen_width, screen_height, avg_error, lighting_level, lighting_std, USERS_ID)
+                       VALUES (%s, %s, %s, %s, %s, %s)""",
+                    (screen_width, screen_height, round(avg_err, 4), env["lighting_level"], env["lighting_std"], user_id),
+                )
+                cal_id = cur.lastrowid
+                for s in samples:
+                    tx = float(s.get("targetX", 0))
+                    ty = float(s.get("targetY", 0))
+                    gx = float(s.get("gazeX", 0))
+                    gy = float(s.get("gazeY", 0))
+                    cur.execute(
+                        """INSERT INTO calibration_points (gaze_x, gaze_y, head_yaw, head_pitch, head_roll, target_x, target_y, calibration_ID)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+                        (gx, gy, env["head_yaw"], env["head_pitch"], env["head_roll"], tx, ty, cal_id),
+                    )
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        print(f"⚠️ calibration DB 저장 실패: {e}")
 
 def _broadcast_json(obj):
     if not WS_CLIENTS or WS_LOOP is None:

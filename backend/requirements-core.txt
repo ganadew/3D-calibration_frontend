@@ -3,3 +3,5 @@ opencv-python>=4.5
 numpy
 mediapipe>=0.10
 websockets
+pymysql
+python-dotenv

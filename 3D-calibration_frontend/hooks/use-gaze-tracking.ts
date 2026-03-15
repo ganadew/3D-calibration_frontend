@@ -14,7 +14,7 @@ export interface GazePosition {
   y: number
 }
 
-export function useGazeTracking() {
+export function useGazeTracking(userId: number | null = null) {
   const [gaze, setGaze] = useState<GazePosition | null>(null)
   const [isConnected, setIsConnected] = useState(false)
   const [connectionError, setConnectionError] = useState<string | null>(null)
@@ -95,10 +95,11 @@ export function useGazeTracking() {
           type: "calibration_start",
           screenWidth,
           screenHeight,
+          userId: userId ?? undefined,
         })
       )
     }
-  }, [])
+  }, [userId])
 
   const sendCalibrationSamples = useCallback(
     (
@@ -115,11 +116,12 @@ export function useGazeTracking() {
             source,
             screenWidth,
             screenHeight,
+            userId: userId ?? undefined,
           })
         )
       }
     },
-    []
+    [userId]
   )
 
   return {

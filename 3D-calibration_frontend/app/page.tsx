@@ -9,7 +9,10 @@ import WebcamPreview from "@/components/webcam-preview"
 import NavigationButtons from "@/components/calibration/navigation-buttons"
 import DrumPage from "@/components/calibration-pages/drum-page"
 import MolePage from "@/components/calibration-pages/mole-page"
+import SignUpPage from "@/components/sign-up-page"
 import { useGazeTracking } from "@/hooks/use-gaze-tracking"
+
+const SIGNUP_STORAGE_KEY = "calibration_user_id"
 
 const PAGES = [
   { id: 1, title: "드럼 연주", description: "파란 원을 따라 연주하세요." },
@@ -18,6 +21,8 @@ const PAGES = [
 ]
 
 export default function CalibrationPage() {
+  const [hasSignedUp, setHasSignedUp] = useState<boolean | null>(null)
+  const [userId, setUserId] = useState<number | null>(null)
   const [currentStep, setCurrentStep] = useState(0)
   const [typedText, setTypedText] = useState("")
   const [composing, setComposing] = useState("")
@@ -28,7 +33,7 @@ export default function CalibrationPage() {
     connectionError,
     webcamFrame,
     sendCalibrationSamples,
-  } = useGazeTracking()
+  } = useGazeTracking(userId)
 
   const handleKeyboardSample = useCallback(
     (targetX: number, targetY: number, gazeX: number, gazeY: number) => {
@@ -43,6 +48,19 @@ export default function CalibrationPage() {
   }
 
   const useGazeAsCursor = isConnected && !!gaze
+
+  useEffect(() => {
+    if (typeof window === "undefined") return
+    const stored = sessionStorage.getItem(SIGNUP_STORAGE_KEY)
+    setHasSignedUp(!!stored)
+    if (stored) setUserId(parseInt(stored, 10) || null)
+  }, [])
+
+  const handleSignUpSuccess = useCallback((id: number) => {
+    sessionStorage.setItem(SIGNUP_STORAGE_KEY, String(id))
+    setUserId(id)
+    setHasSignedUp(true)
+  }, [])
 
   useEffect(() => {
     if (typeof document === "undefined") return
@@ -67,17 +85,23 @@ export default function CalibrationPage() {
       className="relative min-h-screen w-full overflow-hidden bg-white"
       style={{ cursor: useGazeAsCursor ? "none" : undefined }}
     >
-      <GazePointerDispatcher gaze={gaze} />
-      <GazeCursor gaze={gaze} visible={useGazeAsCursor} />
+      {hasSignedUp && (
+        <>
+          <GazePointerDispatcher gaze={gaze} />
+          <GazeCursor gaze={gaze} visible={useGazeAsCursor} />
+          <WebcamPreview
+            frameData={webcamFrame}
+            isConnected={isConnected}
+            connectionError={connectionError}
+          />
+        </>
+      )}
 
-      {/* 웹캠 - 오른쪽 상단 */}
-      <WebcamPreview
-        frameData={webcamFrame}
-        isConnected={isConnected}
-        connectionError={connectionError}
-      />
+      {!hasSignedUp && (
+        <SignUpPage onSignUpSuccess={handleSignUpSuccess} />
+      )}
 
-      {currentStep === 0 && (
+      {hasSignedUp && currentStep === 0 && (
         <DrumPage
           gaze={gaze}
           onSendSamples={sendCalibrationSamples}
@@ -86,7 +110,7 @@ export default function CalibrationPage() {
           progress={progressPercent}
         />
       )}
-      {currentStep === 1 && (
+      {hasSignedUp && currentStep === 1 && (
         <MolePage
           gaze={gaze}
           onSendSamples={sendCalibrationSamples}
@@ -95,7 +119,7 @@ export default function CalibrationPage() {
           progress={progressPercent}
         />
       )}
-      {currentStep === 2 && (
+      {hasSignedUp && currentStep === 2 && (
         <KeyboardPageSection
           isKorean={isKorean}
           typedText={typedText}
