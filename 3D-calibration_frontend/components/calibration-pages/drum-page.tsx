@@ -111,6 +111,8 @@ export default function DrumPage({
     { targetX: number; targetY: number; gazeX: number; gazeY: number; targetId: number }[]
   >([])
   const dwellStartRef = useRef<number | null>(null)
+  const lastSamplePushRef = useRef<number>(0)
+  const SAMPLE_PUSH_INTERVAL_MS = 50  // 샘플 수집 스로틀 (렉 방지)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const advanceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [isGazeInsideBlue, setIsGazeInsideBlue] = useState(false)
@@ -208,6 +210,7 @@ export default function DrumPage({
     setHitTargets(new Set())
     dwellStartRef.current = null
     setIsGazeInsideBlue(false)
+    lastSamplePushRef.current = 0
   }, [currentTargetIndex])
 
   useEffect(() => {
@@ -242,6 +245,9 @@ export default function DrumPage({
 
   useEffect(() => {
     if (!isPlaying || !gaze || !currentTarget || !isGazeInsideBlue) return
+    const now = Date.now()
+    if (now - lastSamplePushRef.current < SAMPLE_PUSH_INTERVAL_MS) return
+    lastSamplePushRef.current = now
     const { x: cx, y: cy } = getBlueCircleCenterPx(currentTarget)
     const t = { x: cx / DRUM_CONTAINER.width, y: cy / DRUM_CONTAINER.height }
     samplesRef.current.push({

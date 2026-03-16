@@ -34,8 +34,8 @@ const PUNCTUATION_ROW = [":", "@", "#", "*", "&", "~", "%", "-", "+", "=", "\\",
 type VowelHelper = { label: string; stroke: VowelStroke; position: "top" | "bottom" | "left" | "right" }
 const VOWEL_HELPERS: VowelHelper[] = [
   { label: "\u2015", stroke: "h", position: "top" },       // ㅡ horizontal
-  { label: "\uFF5C", stroke: "v", position: "bottom" },    // ㅣ vertical
-  { label: "\u00B7", stroke: "dot", position: "left" },     // ㆍ single dot
+  { label: "\uFF5C", stroke: "v", position: "bottom" },   // ㅣ vertical
+  { label: "\u00B7", stroke: "dot", position: "left" },   // ㆍ single dot
   { label: "\u00B7\u00B7", stroke: "ddot", position: "right" }, // ㆍㆍ double dot
 ]
 

@@ -10,6 +10,7 @@ import time
 import threading
 import asyncio
 import json
+from concurrent.futures import ThreadPoolExecutor
 import platform
 import numpy as np
 import mediapipe as mp
@@ -50,6 +51,7 @@ WS_PORT = 8765
 gaze_calibrator = None
 gaze_smoother = None
 CALIBRATION_CSV_PATH = "calibration_data.csv"
+_SAVE_EXECUTOR = ThreadPoolExecutor(max_workers=2)  # DB/CSV 저장을 별도 스레드에서 실행
 FOLLOW_TARGET_CSV_PATH = "calibration_samples.csv"  # target, gaze, head, lighting, screen 저장
 
 # DB 설정 (공통 DB)
@@ -113,10 +115,14 @@ def start_ws_server_in_background(calibrator):
                         if samples:
                             sw = int(msg.get("screenWidth", 0)) or 1920
                             sh = int(msg.get("screenHeight", 0)) or 1080
-                            _save_calibration_samples(samples, msg.get("source", "unknown"), sw, sh)
+                            source = msg.get("source", "unknown")
                             user_id = msg.get("userId")
-                            if user_id is not None:
-                                _save_calibration_to_db(samples, sw, sh, int(user_id))
+                            # DB/CSV 저장을 별도 스레드에서 실행 → WebSocket 이벤트 루프 블로킹 방지
+                            def _do_save():
+                                _save_calibration_samples(samples, source, sw, sh)
+                                if user_id is not None:
+                                    _save_calibration_to_db(samples, sw, sh, int(user_id))
+                            _SAVE_EXECUTOR.submit(_do_save)
                 except: pass
         finally:
             WS_CLIENTS.discard(websocket)

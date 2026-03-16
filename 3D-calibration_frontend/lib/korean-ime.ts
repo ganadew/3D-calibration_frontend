@@ -94,9 +94,12 @@ export function splitJongseong(j: string): [string, string] | null {
  *
  * Stroke types: "dot" (ㆍ), "ddot" (ㆍㆍ), "h" (ㅡ), "v" (ㅣ)
  */
-export type VowelStroke = "dot" | "ddot" | "h" | "v"
+export type VowelStroke = "dot" | "ddot" | "h" | "v" | "below_h" | "below_h2"
 
 const VOWEL_MAP: Record<string, string> = {
+  // 아래하(ㅗ), 이중 아래하(ㅛ) - 모음 쉽게 치기 위한 단일 스트로크
+  below_h: "ㅗ",
+  below_h2: "ㅛ",
   // Single
   h: "ㅡ",
   v: "ㅣ",
