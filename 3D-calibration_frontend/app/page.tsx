@@ -1,6 +1,9 @@
 "use client"
 
 import { useState, useCallback, useEffect, useRef } from "react"
+
+/** 풀스크린(크롬 전체화면 F11) 크기 - 캘리브레이션 시작 시 1회만 캡처 */
+type CapturedScreenSize = { width: number; height: number } | null
 import DwellPieProgress from "@/components/dwell-pie-progress"
 import KoreanKeyboard from "@/components/korean-keyboard"
 import GazePointerDispatcher from "@/components/gaze-pointer-dispatcher"
@@ -27,13 +30,19 @@ export default function CalibrationPage() {
   const [typedText, setTypedText] = useState("")
   const [composing, setComposing] = useState("")
   const [isKorean, setIsKorean] = useState(true)
+  const [capturedScreenSize, setCapturedScreenSize] = useState<CapturedScreenSize>(null)
+
   const {
     gaze,
     isConnected,
     connectionError,
     webcamFrame,
     sendCalibrationSamples,
-  } = useGazeTracking(userId)
+  } = useGazeTracking(userId, capturedScreenSize)
+
+  const handleCaptureScreenSize = useCallback((width: number, height: number) => {
+    setCapturedScreenSize({ width, height })
+  }, [])
 
   const handleKeyboardSample = useCallback(
     (targetX: number, targetY: number, gazeX: number, gazeY: number) => {
@@ -108,6 +117,7 @@ export default function CalibrationPage() {
           onNext={goToNext}
           onPrevious={goToPrevious}
           progress={progressPercent}
+          onCaptureScreenSize={handleCaptureScreenSize}
         />
       )}
       {hasSignedUp && currentStep === 1 && (

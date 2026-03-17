@@ -196,17 +196,18 @@ export default function MolePage({ gaze, onSendSamples, onNext, onPrevious, prog
   }, [gaze?.x, gaze?.y, isPlaying, activeMole, handleMoleHit])
 
   useEffect(() => {
-    if (!isPlaying || !gaze || activeMole === null || !isGazeInsideBlue) return
+    if (!isPlaying || !gaze || activeMole === null || !isGazeInsideBlue || !boardRef.current) return
     const hole = HOLE_POSITIONS.find((h) => h.id === activeMole)
     if (!hole) return
-    const c = {
-      x: (hole.col + 0.5) / 3,
-      y: (hole.row + 0.5) / 3,
-    }
+    const rect = boardRef.current.getBoundingClientRect()
+    const centerPxX = rect.left + ((hole.col + 0.5) / 3) * rect.width
+    const centerPxY = rect.top + ((hole.row + 0.5) / 3) * rect.height
+    const targetX = centerPxX / window.innerWidth
+    const targetY = centerPxY / window.innerHeight
     samplesRef.current.push({
       holeId: activeMole,
-      targetX: c.x,
-      targetY: c.y,
+      targetX,
+      targetY,
       gazeX: gaze.x,
       gazeY: gaze.y,
     })

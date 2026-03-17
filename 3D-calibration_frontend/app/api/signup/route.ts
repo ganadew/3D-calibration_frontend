@@ -20,7 +20,7 @@ function validatePassword(password: string): string | null {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { username, password } = body
+    const { username, password, screenWidth, screenHeight } = body
 
     if (!username || typeof username !== "string") {
       return NextResponse.json({ error: "아이디를 입력해주세요." }, { status: 400 })
@@ -28,6 +28,9 @@ export async function POST(request: NextRequest) {
     if (!password || typeof password !== "string") {
       return NextResponse.json({ error: "비밀번호를 입력해주세요." }, { status: 400 })
     }
+
+    const sw = typeof screenWidth === "number" && screenWidth > 0 ? Math.round(screenWidth) : 1920
+    const sh = typeof screenHeight === "number" && screenHeight > 0 ? Math.round(screenHeight) : 1080
 
     const usernameError = validateUsername(username)
     if (usernameError) {
@@ -54,8 +57,8 @@ export async function POST(request: NextRequest) {
     const passwordHash = await bcrypt.hash(password, saltRounds)
 
     const [result] = await pool.execute(
-      "INSERT INTO users (email, HASH) VALUES (?, ?)",
-      [loginId, passwordHash]
+      "INSERT INTO users (email, HASH, screen_width, screen_height) VALUES (?, ?, ?, ?)",
+      [loginId, passwordHash, sw, sh]
     )
     const insertResult = result as { insertId: number }
 

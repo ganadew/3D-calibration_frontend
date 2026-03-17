@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import DwellPieProgress from "@/components/dwell-pie-progress"
 import NavigationButtons from "@/components/calibration/navigation-buttons"
 
 interface DrumPageProps {
@@ -12,6 +13,8 @@ interface DrumPageProps {
   onNext: () => void
   onPrevious: () => void
   progress: number
+  /** 풀스크린 크기 캡처 (전체화면 전환 후 시작 시 호출) */
+  onCaptureScreenSize?: (width: number, height: number) => void
 }
 
 type DrumTarget = {
@@ -95,14 +98,16 @@ export default function DrumPage({
   onNext,
   onPrevious,
   progress,
+  onCaptureScreenSize,
 }: DrumPageProps) {
   const [targetOrder, setTargetOrder] = useState<number[]>(INITIAL_ORDER)
   const [currentTargetIndex, setCurrentTargetIndex] = useState(0)
+  const [hasStarted, setHasStarted] = useState(false)
 
   useEffect(() => {
     setTargetOrder(shuffle(DRUM_TARGETS.map((t) => t.id - 1)))
   }, [])
-  const [isPlaying, setIsPlaying] = useState(true)
+  const [isPlaying, setIsPlaying] = useState(false)
   const [hitTargets, setHitTargets] = useState<Set<number>>(new Set())
   const [playingKeys, setPlayingKeys] = useState<Set<string>>(new Set())
   const audioRefs = useRef<Record<string, HTMLAudioElement>>({})
@@ -181,6 +186,14 @@ export default function DrumPage({
     }
   }, [])
 
+  const handleStart = useCallback(() => {
+    if (typeof window !== "undefined") {
+      onCaptureScreenSize?.(window.innerWidth, window.innerHeight)
+    }
+    setHasStarted(true)
+    setIsPlaying(true)
+  }, [onCaptureScreenSize])
+
   const handleTargetHit = useCallback(
     (target: DrumTarget) => {
       if (hitTargets.has(target.id)) return
@@ -244,16 +257,20 @@ export default function DrumPage({
   }, [gaze?.x, gaze?.y, isPlaying, currentTarget, handleTargetHit])
 
   useEffect(() => {
-    if (!isPlaying || !gaze || !currentTarget || !isGazeInsideBlue) return
+    if (!isPlaying || !gaze || !currentTarget || !isGazeInsideBlue || !drumContainerRef.current) return
     const now = Date.now()
     if (now - lastSamplePushRef.current < SAMPLE_PUSH_INTERVAL_MS) return
     lastSamplePushRef.current = now
-    const { x: cx, y: cy } = getBlueCircleCenterPx(currentTarget)
-    const t = { x: cx / DRUM_CONTAINER.width, y: cy / DRUM_CONTAINER.height }
+    const { x: cxLocal, y: cyLocal } = getBlueCircleCenterPx(currentTarget)
+    const rect = drumContainerRef.current.getBoundingClientRect()
+    const targetCxPx = rect.left + cxLocal
+    const targetCyPx = rect.top + cyLocal
+    const targetX = targetCxPx / window.innerWidth
+    const targetY = targetCyPx / window.innerHeight
     samplesRef.current.push({
       targetId: currentTarget.id,
-      targetX: t.x,
-      targetY: t.y,
+      targetX,
+      targetY,
       gazeX: gaze.x,
       gazeY: gaze.y,
     })
@@ -282,6 +299,36 @@ export default function DrumPage({
 
     if (playingKeys.has(target.label)) baseStyle.transform = "scale(1.12)"
     return { ...baseStyle, ...target.style }
+  }
+
+  if (!hasStarted) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-white">
+        <h1 className="text-4xl font-bold text-black mb-4">드럼 연주</h1>
+        <p className="text-xl text-gray-600 mb-2">캘리브레이션을 위해 크롬 전체화면(F11)으로 전환해주세요.</p>
+        <p className="text-sm text-gray-500 mb-8">전체화면 전환 후 아래 버튼을 시선으로 바라보거나 클릭하면 화면 크기가 기록됩니다.</p>
+        <DwellPieProgress
+          gaze={gaze}
+          size={120}
+          duration={2000}
+          onDwellComplete={handleStart}
+        >
+          <button
+            type="button"
+            onClick={handleStart}
+            className="relative px-12 py-4 text-xl font-bold text-white bg-[#0566FF] rounded-xl hover:bg-[#0450cc] transition-colors"
+          >
+            시작하기
+          </button>
+        </DwellPieProgress>
+        <NavigationButtons
+          gaze={gaze}
+          onNext={() => {}}
+          onPrevious={onPrevious}
+          progress={progress}
+        />
+      </div>
+    )
   }
 
   return (

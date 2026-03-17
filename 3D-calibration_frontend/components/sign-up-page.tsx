@@ -62,10 +62,12 @@ export default function SignUpPage({ onSignUpSuccess }: SignUpPageProps) {
 
     setLoading(true)
     try {
+      const screenWidth = typeof window !== "undefined" ? window.innerWidth : 1920
+      const screenHeight = typeof window !== "undefined" ? window.innerHeight : 1080
       const res = await fetch("/api/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: id, password }),
+        body: JSON.stringify({ username: id, password, screenWidth, screenHeight }),
       })
       const data = await res.json()
 

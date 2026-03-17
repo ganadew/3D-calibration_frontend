@@ -14,7 +14,10 @@ export interface GazePosition {
   y: number
 }
 
-export function useGazeTracking(userId: number | null = null) {
+/** 풀스크린(크롬 전체화면) 크기 - 캘리브레이션 시작 시 1회만 캡처하여 사용 */
+export type CapturedScreenSize = { width: number; height: number } | null
+
+export function useGazeTracking(userId: number | null = null, capturedScreenSize: CapturedScreenSize = null) {
   const [gaze, setGaze] = useState<GazePosition | null>(null)
   const [isConnected, setIsConnected] = useState(false)
   const [connectionError, setConnectionError] = useState<string | null>(null)
@@ -106,9 +109,28 @@ export function useGazeTracking(userId: number | null = null) {
       samples: { targetX: number; targetY: number; gazeX: number; gazeY: number }[],
       source: string
     ) => {
-      if (wsRef.current?.readyState === WebSocket.OPEN && samples.length > 0) {
-        const screenWidth = typeof window !== "undefined" ? window.innerWidth : 1920
-        const screenHeight = typeof window !== "undefined" ? window.innerHeight : 1080
+      if (samples.length === 0) return
+
+      const screenWidth = capturedScreenSize?.width ?? (typeof window !== "undefined" ? window.innerWidth : 1920)
+      const screenHeight = capturedScreenSize?.height ?? (typeof window !== "undefined" ? window.innerHeight : 1080)
+
+      // 공통 DB에 calibration_points 저장 (Next.js API → signup과 동일 DB 연결)
+      if (userId != null && userId > 0) {
+        fetch("/api/calibration-samples", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            samples,
+            userId,
+            screenWidth,
+            screenHeight,
+            source,
+          }),
+        }).catch((err) => console.error("calibration-samples API 오류:", err))
+      }
+
+      // Python 백엔드 WebSocket (CSV 저장용)
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
         wsRef.current.send(
           JSON.stringify({
             type: "follow_target_samples",
@@ -121,7 +143,7 @@ export function useGazeTracking(userId: number | null = null) {
         )
       }
     },
-    [userId]
+    [userId, capturedScreenSize?.width, capturedScreenSize?.height]
   )
 
   return {

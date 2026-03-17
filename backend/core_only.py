@@ -120,8 +120,7 @@ def start_ws_server_in_background(calibrator):
                             # DB/CSV 저장을 별도 스레드에서 실행 → WebSocket 이벤트 루프 블로킹 방지
                             def _do_save():
                                 _save_calibration_samples(samples, source, sw, sh)
-                                if user_id is not None:
-                                    _save_calibration_to_db(samples, sw, sh, int(user_id))
+                                # DB 저장은 Next.js API /api/calibration-samples에서 처리 (공통 DB 연결)
                             _SAVE_EXECUTOR.submit(_do_save)
                 except: pass
         finally:
@@ -152,7 +151,7 @@ def _save_calibration_samples(samples, source="unknown", screen_width=1920, scre
             w = csv.writer(f)
             if not file_exists:
                 w.writerow([
-                    "source", "target_x", "target_y", "gaze_x", "gaze_y", "error",
+                    "source", "target_x", "target_y", "gaze_x", "gaze_y", "avg_error",
                     "head_yaw", "head_pitch", "head_roll",
                     "lighting_level", "lighting_std",
                     "screen_width", "screen_height",
@@ -173,27 +172,23 @@ def _save_calibration_samples(samples, source="unknown", screen_width=1920, scre
         print(f"⚠️ calibration 저장 실패: {e}")
 
 def _save_calibration_to_db(samples, screen_width, screen_height, user_id):
-    """캘리브레이션 샘플을 DB calibration, calibration_points 테이블에 저장."""
+    """캘리브레이션 샘플을 DB calibration, calibration_points 테이블에 저장. users 화면 크기도 업데이트."""
     if not samples:
         return
     env = _latest_env
-    errors = []
-    for s in samples:
-        tx = float(s.get("targetX", 0))
-        ty = float(s.get("targetY", 0))
-        gx = float(s.get("gazeX", 0))
-        gy = float(s.get("gazeY", 0))
-        err = ((tx - gx) ** 2 + (ty - gy) ** 2) ** 0.5
-        errors.append(err)
-    avg_err = float(np.mean(errors)) if errors else 0.0
     try:
         conn = pymysql.connect(**DB_CONFIG)
         try:
             with conn.cursor() as cur:
+                # 풀스크린 크기(캘리브레이션 시점)를 users 테이블에 반영
                 cur.execute(
-                    """INSERT INTO calibration (screen_width, screen_height, avg_error, lighting_level, lighting_std, USERS_ID)
-                       VALUES (%s, %s, %s, %s, %s, %s)""",
-                    (screen_width, screen_height, round(avg_err, 4), env["lighting_level"], env["lighting_std"], user_id),
+                    "UPDATE users SET screen_width = %s, screen_height = %s WHERE ID = %s",
+                    (screen_width, screen_height, user_id),
+                )
+                cur.execute(
+                    """INSERT INTO calibration (lighting_level, lighting_std, USERS_ID)
+                       VALUES (%s, %s, %s)""",
+                    (round(env["lighting_level"], 6), round(env["lighting_std"], 6), user_id),
                 )
                 cal_id = cur.lastrowid
                 for s in samples:
@@ -201,11 +196,17 @@ def _save_calibration_to_db(samples, screen_width, screen_height, user_id):
                     ty = float(s.get("targetY", 0))
                     gx = float(s.get("gazeX", 0))
                     gy = float(s.get("gazeY", 0))
+                    err = ((tx - gx) ** 2 + (ty - gy) ** 2) ** 0.5
+                    avg_err = round(err, 6)
                     cur.execute(
-                        """INSERT INTO calibration_points (gaze_x, gaze_y, head_yaw, head_pitch, head_roll, target_x, target_y, calibration_ID)
-                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
-                        (gx, gy, env["head_yaw"], env["head_pitch"], env["head_roll"], tx, ty, cal_id),
+                        """INSERT INTO calibration_points (gaze_x, gaze_y, head_yaw, head_pitch, head_roll, target_x, target_y, avg_error, calibration_ID)
+                           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                        (gx, gy, env["head_yaw"], env["head_pitch"], env["head_roll"], tx, ty, avg_err, cal_id),
                     )
+                if samples:
+                    s0 = samples[0]
+                    e0 = ((float(s0.get("targetX", 0)) - float(s0.get("gazeX", 0))) ** 2 + (float(s0.get("targetY", 0)) - float(s0.get("gazeY", 0))) ** 2) ** 0.5
+                    print(f"📊 calibration_points 저장: {len(samples)}건, avg_error 예시={round(e0, 6)}")
             conn.commit()
         finally:
             conn.close()
