@@ -1,0 +1,12 @@
+# AWS/서버 환경용 (GUI 없음)
+fastapi
+uvicorn[standard]
+websockets
+python-multipart
+python-dotenv
+opencv-python-headless
+mediapipe
+numpy
+pymysql
+scikit-learn
+requests
