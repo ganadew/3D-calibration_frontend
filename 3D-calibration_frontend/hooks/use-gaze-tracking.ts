@@ -72,6 +72,15 @@ export function useGazeTracking(
       setIsConnected(true)
       setConnectionError(null)
       setWsReady(true)
+
+      // WebSocket 연결 후 카메라와 프레임 전송 시작
+      if (videoRef.current) {
+        startSending(ws)
+          .then(() => console.log("[useGazeTracking] startSending 성공"))
+          .catch((e) => console.error("[useGazeTracking] startSending 실패", e))
+      } else {
+        console.warn("[useGazeTracking] videoRef가 아직 연결되지 않음")
+      }
     }
 
     ws.onmessage = (event) => {
@@ -121,11 +130,17 @@ export function useGazeTracking(
       setWsReady(false)
     }
 
-    ws.onerror = () => {
+    ws.onerror = (event) => {
       console.error("[useGazeTracking] WebSocket 오류", event)
-      setConnectionError("WebSocket 오류")
+      setConnectionError("WebSocket 오류: 알 수 없는 오류")
       ws.close()
       setWsReady(false)
+
+      // 연결 재시도 로직 추가
+      if (shouldReconnectRef.current) {
+        console.log("[useGazeTracking] WebSocket 재연결 시도 중...")
+        reconnectTimeoutRef.current = setTimeout(() => connectRef.current(), RECONNECT_DELAY_MS)
+      }
     }
   }, [startSending, stopSending])
 
