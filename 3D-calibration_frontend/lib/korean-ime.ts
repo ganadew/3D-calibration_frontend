@@ -112,6 +112,15 @@ const VOWEL_MAP: Record<string, string> = {
   "ddot,h": "ㅛ",
   "h,dot": "ㅜ",
   "h,ddot": "ㅠ",
+  // below_h / below_h2 alias 조합
+  "below_h,v": "ㅓ",
+  "below_h2,v": "ㅕ",
+  "below_h,h": "ㅗ",
+  "below_h2,h": "ㅛ",
+  "v,below_h": "ㅏ",
+  "v,below_h2": "ㅑ",
+  "h,below_h": "ㅜ",
+  "h,below_h2": "ㅠ",
   // Three strokes
   "v,dot,v": "ㅐ",
   "v,ddot,v": "ㅒ",
@@ -132,6 +141,12 @@ const VOWEL_MAP: Record<string, string> = {
 export function resolveVowelStrokes(strokes: VowelStroke[]): string | null {
   const key = strokes.join(",")
   return VOWEL_MAP[key] || null
+}
+
+export function hasVowelStrokeContinuation(strokes: VowelStroke[]): boolean {
+  const key = strokes.join(",")
+  const prefix = `${key},`
+  return Object.keys(VOWEL_MAP).some((k) => k.startsWith(prefix))
 }
 
 export function isConsonant(c: string): boolean {

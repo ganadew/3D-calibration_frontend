@@ -8,6 +8,7 @@ import {
   commitState,
   initialIMEState,
   resolveVowelStrokes,
+  hasVowelStrokeContinuation,
   type IMEState,
   type VowelStroke,
 } from "@/lib/korean-ime"
@@ -35,8 +36,8 @@ type VowelHelper = { label: string; stroke: VowelStroke; position: "top" | "bott
 const VOWEL_HELPERS: VowelHelper[] = [
   { label: "\u2015", stroke: "h", position: "top" },       // ㅡ horizontal
   { label: "\uFF5C", stroke: "v", position: "bottom" },   // ㅣ vertical
-  { label: "\u00B7", stroke: "dot", position: "left" },   // ㆍ single dot
-  { label: "\u00B7\u00B7", stroke: "ddot", position: "right" }, // ㆍㆍ double dot
+  { label: "\u00B7", stroke: "below_h", position: "left" },   // 아래하
+  { label: "\u00B7\u00B7", stroke: "below_h2", position: "right" }, // 이중 아래하
 ]
 
 interface KoreanKeyboardProps {
@@ -109,7 +110,8 @@ export default function KoreanKeyboard({ typedText, setTypedText, onSwitchLangua
     setVowelStrokes(newStrokes)
 
     const resolved = resolveVowelStrokes(newStrokes)
-    if (resolved) {
+    const hasContinuation = hasVowelStrokeContinuation(newStrokes)
+    if (resolved && !hasContinuation) {
       const result = processVowel(imeState, resolved)
       setTypedText((prev) => prev + result.committed)
       setComposing(result.composing)
@@ -180,15 +182,33 @@ export default function KoreanKeyboard({ typedText, setTypedText, onSwitchLangua
   }, [imeState, setTypedText])
 
   const handleCloseVowelHelpers = useCallback(() => {
+    if (vowelStrokes.length > 0) {
+      const resolved = resolveVowelStrokes(vowelStrokes)
+      if (resolved) {
+        const result = processVowel(imeState, resolved)
+        setTypedText((prev) => prev + result.committed)
+        setComposing(result.composing)
+        setImeState(result.state)
+      }
+    }
     setActiveConsonantKey(null)
     setActiveKeyPos(null)
     setVowelStrokes([])
-  }, [])
+  }, [vowelStrokes, imeState, setTypedText])
+
+  const isDwellBlocked = useCallback((id: string) => {
+    if (activeDwellId !== null && activeDwellId !== id) return true
+    if (!activeConsonantKey) return false
+    if (id === `consonant-${activeConsonantKey}`) return false
+    if (id.startsWith("consonant-")) return true
+    if (id.startsWith("vowel-helper-") || id === "vowel-close-x") return false
+    return false
+  }, [activeDwellId, activeConsonantKey])
 
   const dwellProps = (id: string) => ({
     id,
     gaze,
-    blocked: (activeDwellId !== null && activeDwellId !== id) || activeConsonantKey !== null,
+    blocked: isDwellBlocked(id),
     onDwellActive: (x: string) => setActiveDwellId(x),
     onDwellInactive: (x: string) => setActiveDwellId((prev) => (prev === x ? null : prev)),
     onDwellCompleteWithRect:
